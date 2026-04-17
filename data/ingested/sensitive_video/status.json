@@ -1,0 +1,13 @@
+{
+  "toolkit_root": "E:\\Detection\\video\\Sensitive-Video-Dataset-main",
+  "ieee_root_searched": [
+    "E:\\Detection\\video\\Sensitive-Video-Dataset-main",
+    "E:\\Detection\\video\\Sensitive-Video-Dataset-main\\ieee_data",
+    "E:\\Detection\\video\\Sensitive-Video-Dataset-main\\IEEE",
+    "E:\\Detection\\video\\Sensitive-Video-Dataset-main\\data"
+  ],
+  "dataset_index_found": null,
+  "npz_batches": [],
+  "index_rows": 0,
+  "npz_key_rows": 0
+}

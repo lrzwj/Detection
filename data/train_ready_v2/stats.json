@@ -1,0 +1,18 @@
+{
+  "label_manifest": "E:/Detection/data/manifest_v2.jsonl",
+  "feature_manifests": [
+    "E:/Detection/data/processed_tikharm_rlvs_v1/manifest.jsonl"
+  ],
+  "total_label_rows": 2775,
+  "merged_rows": 2775,
+  "missing_feature_rows": 0,
+  "split_sizes": {
+    "train": 2218,
+    "val": 276,
+    "test": 281
+  },
+  "source_count": {
+    "gold": 0,
+    "weak": 2775
+  }
+}

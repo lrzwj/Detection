@@ -1,0 +1,2407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>短视频多模态智能审核平台</title>
+  <script src="https://cdn.jsdelivr.net/npm/spark-md5@3.0.2/spark-md5.min.js" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --sidebar: #0c1222;
+      --sidebar-hover: #151d32;
+      --accent: #4f6ef7;
+      --accent-2: #7c3aed;
+      --accent-soft: #eef2ff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e8ecf4;
+      --surface: #ffffff;
+      --page-bg: linear-gradient(165deg, #f4f6fb 0%, #eef2f9 50%, #f8f9fc 100%);
+      --good: #059669;
+      --warn: #d97706;
+      --bad: #dc2626;
+      --radius: 14px;
+      --shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+      --shadow-sm: 0 2px 12px rgba(15, 23, 42, 0.04);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+      color: var(--text);
+      background: var(--page-bg);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    .hidden { display: none !important; }
+
+    /* —— 登录页 —— */
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: linear-gradient(155deg, #1a1f35 0%, #0f172a 40%, #1e1b4b 100%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: rgba(255, 255, 255, 0.98);
+      border-radius: 22px;
+      padding: 2.25rem 2rem;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+    }
+    .login-card .login-brand {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.35rem;
+    }
+    .login-card h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .login-card .login-sub {
+      margin: 0 0 1.35rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .login-card .sub {
+      margin: 0 0 1.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .login-card input {
+      width: 100%;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 0.65rem;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+    .login-card input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .btn {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 0.35rem;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.05); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      margin-top: 0.5rem;
+      font-weight: 500;
+    }
+    .login-tip {
+      margin-top: 1rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* —— 主框架 —— */
+    #appShell {
+      display: flex;
+      min-height: 100vh;
+    }
+    .sidebar {
+      width: 232px;
+      flex-shrink: 0;
+      background: var(--sidebar);
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      padding: 1.35rem 0;
+    }
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0 1.15rem 1.35rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      color: #fff;
+      font-weight: 700;
+    }
+    .brand-title { font-size: 0.98rem; font-weight: 700; color: #f8fafc; line-height: 1.2; }
+    .brand-sub { font-size: 0.68rem; color: #94a3b8; margin-top: 0.15rem; }
+    .nav-stack { padding-top: 0.5rem; }
+    .nav-btn {
+      display: block;
+      width: calc(100% - 1.2rem);
+      margin: 0.2rem 0.6rem;
+      text-align: left;
+      padding: 0.72rem 1rem;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: var(--sidebar-hover); color: #e2e8f0; }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(79, 110, 247, 0.22), transparent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .sidebar-foot {
+      margin-top: auto;
+      padding: 1rem 1.25rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+    .sidebar-foot .who { color: #e2e8f0; margin-bottom: 0.5rem; }
+    .btn-logout {
+      width: 100%;
+      padding: 0.5rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: transparent;
+      color: #cbd5e1;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .btn-logout:hover { background: rgba(255, 255, 255, 0.08); }
+
+    .main {
+      flex: 1;
+      padding: 1.65rem 2rem 2.75rem;
+      overflow-x: hidden;
+      max-width: 1180px;
+    }
+    .main-head h1 {
+      margin: 0 0 0.25rem;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .dash-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .stat-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+    .stat-card .stat-val {
+      display: block;
+      font-size: 1.5rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.1;
+    }
+    .stat-card .stat-lab { font-size: 0.75rem; color: var(--muted); margin-top: 0.35rem; display: block; }
+    .main-head p {
+      margin: 0 0 1.25rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+      max-width: 52em;
+      line-height: 1.55;
+    }
+
+    .notice {
+      background: linear-gradient(90deg, #fff7ed, #fffbeb);
+      border: 1px solid #fed7aa;
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      font-size: 0.88rem;
+      color: #9a3412;
+      line-height: 1.5;
+      margin-bottom: 1.25rem;
+    }
+    .panel {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 1.35rem 1.5rem;
+      margin-bottom: 1.1rem;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+    .panel h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.5rem; }
+    .row-actions .btn { width: auto; flex: 1; min-width: 140px; margin-top: 0; }
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+    .btn-secondary:hover:not(:disabled) { background: #e2e8f0; }
+
+    .status-line {
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+      min-height: 1.3em;
+      margin: 0.75rem 0;
+    }
+
+    #outcomeBlock.hidden { display: none; }
+    #outcomeBlock {
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(145deg, #ffffff 0%, #f8fafc 55%, #f1f5f9 100%);
+    }
+    .outcome-tag { font-size: 0.82rem; color: var(--muted); }
+    .outcome-main { font-size: 1.35rem; font-weight: 700; margin: 0.25rem 0; }
+    .outcome-num { font-size: 2rem; font-weight: 800; color: var(--accent); margin: 0.2rem 0; }
+    .outcome-tip { font-size: 0.86rem; color: var(--muted); margin: 0 0 0.75rem; }
+    #outcomePills { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.35rem; }
+    .pill {
+      display: inline-block;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .pill-safe { background: #d1fae5; color: var(--good); }
+    .pill-risk { background: #fee2e2; color: var(--bad); }
+    .pill-scen { background: #e0e7ff; color: #3730a3; font-weight: 500; margin-right: 0.35rem; margin-top: 0.35rem; }
+    .advice {
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      margin-top: 0.75rem;
+    }
+    .advice-warn { background: #fffbeb; color: #92400e; }
+    .advice-ok { background: #ecfdf5; color: #065f46; }
+
+    details.explain {
+      margin: 1rem 0 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    details.explain summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+    details.explain p { margin: 0.5rem 0 0; line-height: 1.55; }
+
+    #friendlyBars { margin-top: 0.5rem; }
+    .fc-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 3.2rem;
+      gap: 0.5rem 0.75rem;
+      align-items: center;
+      margin-bottom: 0.55rem;
+    }
+    .fc-row.fc-ref .fc-name { color: var(--muted); font-size: 0.86rem; }
+    .fc-name { font-size: 0.9rem; }
+    .fc-bar-bg {
+      height: 9px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .fc-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), #60a5fa);
+    }
+    .fc-row.fc-ref .fc-bar-fill {
+      background: linear-gradient(90deg, #94a3b8, #cbd5e1);
+    }
+    .fc-row.fc-scenario .fc-name { font-size: 0.86rem; color: #3730a3; }
+    .fc-row.fc-scenario .fc-bar-fill {
+      background: linear-gradient(90deg, #6366f1, #a5b4fc);
+    }
+    .fc-row.fc-hit .fc-name { font-weight: 600; color: #0f172a; }
+    .fc-row.fc-hit .fc-bar-fill {
+      background: linear-gradient(90deg, #c2410c, #ea580c);
+    }
+    .fc-row.fc-muted .fc-name { color: #94a3b8; font-size: 0.82rem; }
+    .fc-row.fc-muted .fc-bar-fill { background: #e2e8f0; }
+    .fc-row.fc-muted .fc-pct { color: #cbd5e1; font-weight: 500; }
+    .fc-pct {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .fc-legend {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+
+    details.arch {
+      margin-bottom: 1.25rem;
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      padding: 0.5rem 1rem 0.85rem;
+    }
+    details.arch summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--text);
+      padding: 0.35rem 0;
+    }
+    .arch-layers { display: grid; gap: 0.85rem; margin-top: 0.5rem; }
+    @media (min-width: 900px) {
+      .arch-layers { grid-template-columns: 1fr 1fr; }
+    }
+    .arch-layer {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.65rem 0.85rem;
+      background: #f8fafc;
+    }
+    .arch-layer-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 0.4rem;
+    }
+    .arch-layer ul { margin: 0; padding-left: 1.1rem; font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+    .arch-static-lead {
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.65;
+      margin: 0 0 0.75rem;
+      padding: 0.65rem 0.85rem;
+      background: #f8fafc;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+    .arch-static-lead code {
+      font-size: 0.8rem;
+      background: #e2e8f0;
+      padding: 0.08rem 0.35rem;
+      border-radius: 4px;
+    }
+
+    .pipe-strip {
+      border-radius: var(--radius);
+      border: 1px solid #c7d2fe;
+      background: linear-gradient(120deg, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%);
+      padding: 1rem 1.15rem;
+      margin-bottom: 1rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .pipe-strip.hidden { display: none !important; }
+    .pipe-strip .pipe-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #4338ca;
+      margin-bottom: 0.6rem;
+    }
+    .pipe-grid {
+      display: grid;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+    @media (min-width: 720px) {
+      .pipe-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .pipe-item {
+      padding: 0.5rem 0.65rem;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+    .pipe-item strong { color: #3730a3; font-size: 0.78rem; }
+    #modelHealthBanner.hidden { display: none !important; }
+
+    #vizBlock.hidden { display: none; }
+    .timeline-hint, .heat-hint {
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.5;
+      margin: 0 0 0.5rem;
+    }
+    .timeline-rail {
+      position: relative;
+      height: 64px;
+      margin: 0.25rem 0;
+      --tl-pad: 6px;
+    }
+    .timeline-base {
+      position: absolute;
+      left: var(--tl-pad);
+      right: var(--tl-pad);
+      top: 36px;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      z-index: 1;
+    }
+    .timeline-segments {
+      position: absolute;
+      left: var(--tl-pad);
+      right: var(--tl-pad);
+      top: 34px;
+      height: 14px;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .timeline-seg {
+      position: absolute;
+      height: 100%;
+      border-radius: 6px;
+      background: rgba(220, 38, 38, 0.5);
+      min-width: 4px;
+    }
+    .timeline-ticks {
+      position: absolute;
+      left: var(--tl-pad);
+      right: var(--tl-pad);
+      top: 0;
+      height: 32px;
+      z-index: 3;
+    }
+    .timeline-tick {
+      position: absolute;
+      width: 3px;
+      margin-left: -1.5px;
+      top: 8px;
+      height: 22px;
+      border-radius: 1px;
+    }
+    .timeline-tick.ok { background: rgba(5, 150, 105, 0.65); }
+    .timeline-tick.review { background: rgba(220, 38, 38, 0.75); }
+    .axis {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+    #heatCanvas {
+      width: 100%;
+      height: 52px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      display: block;
+    }
+    .seg-list { margin: 0.35rem 0 0; padding-left: 1.15rem; font-size: 0.88rem; line-height: 1.5; }
+    .seg-list li { margin: 0.35rem 0; }
+
+    .upload-zone {
+      border: 2px dashed #a5b4fc;
+      border-radius: 16px;
+      padding: 1.2rem 1.35rem;
+      background: linear-gradient(180deg, #fafbff 0%, #f1f5f9 100%);
+      margin-top: 0.65rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .upload-zone .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: 0 0 0.5rem;
+      line-height: 1.45;
+    }
+    .upload-zone input[type="file"] { width: 100%; font-size: 0.85rem; margin: 0.35rem 0; }
+
+    #recordsView .rec-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    #recordsView .rec-meta { flex: 1; min-width: 0; word-break: break-all; line-height: 1.45; }
+    #recordsView .rec-item:last-child { border-bottom: none; }
+
+    details.tech {
+      margin-top: 1.25rem;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.5rem 1rem;
+      background: #f8fafc;
+    }
+    details.tech summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
+    details.tech .inner { padding: 0.75rem 0; }
+    details.tech label { font-size: 0.75rem; color: var(--muted); }
+    details.tech input, details.tech textarea {
+      width: 100%;
+      margin: 0.25rem 0 0.5rem;
+      padding: 0.45rem;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      font-size: 0.8rem;
+    }
+    .raw-out {
+      font-family: ui-monospace, monospace;
+      font-size: 0.68rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 160px;
+      overflow: auto;
+      background: #fff;
+      padding: 0.5rem;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+    }
+    .user-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    .user-table th,
+    .user-table td {
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .user-table th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+    .user-table tbody tr:hover { background: #f8fafc; }
+    .admin-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding: 0.85rem 1rem;
+      background: #f8fafc;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+    }
+    .admin-toolbar input,
+    .admin-toolbar select {
+      padding: 0.45rem 0.6rem;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      font-size: 0.86rem;
+    }
+    .btn-inline {
+      padding: 0.35rem 0.65rem;
+      font-size: 0.78rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      margin-right: 0.35rem;
+      margin-top: 0.2rem;
+    }
+    .btn-inline.save { background: var(--accent); color: #fff; }
+    .btn-inline.pw { background: #e0e7ff; color: #3730a3; }
+    .btn-inline.del { background: #fee2e2; color: #b91c1c; }
+    .login-hint-reg {
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <!-- 登录 -->
+  <section id="loginScreen">
+    <div class="login-card">
+      <div class="login-brand">Multimodal Audit</div>
+      <h1>短视频多模态智能审核平台</h1>
+      <p class="login-sub">三模态统一特征 · AM3 融合 · 审核规则库</p>
+      <input type="text" id="lgUser" placeholder="用户名" autocomplete="username" />
+      <input type="password" id="lgPass" placeholder="密码" autocomplete="current-password" />
+      <button type="button" class="btn btn-primary" id="lgLogin">登录</button>
+      <button type="button" class="btn btn-secondary" id="lgRegister">注册账号</button>
+      <p class="login-hint-reg">新用户：填写用户名与密码后点击「注册账号」，成功后将自动进入系统。</p>
+    </div>
+  </section>
+
+  <!-- 工作台 -->
+  <div id="appShell" class="hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-mark">审</span>
+        <div>
+          <div class="brand-title">短视频多模态审核</div>
+          <div class="brand-sub">AM3 · 规则库 · 可视化</div>
+        </div>
+      </div>
+      <nav class="nav-stack">
+        <button type="button" class="nav-btn active" data-view="monitor">违规检测</button>
+        <button type="button" class="nav-btn" data-view="writeback">复核回写向导</button>
+        <button type="button" class="nav-btn" data-view="stats">数据统计</button>
+        <button type="button" class="nav-btn" data-view="records">上传与处理</button>
+        <button type="button" class="nav-btn hidden nav-admin-only" data-view="admin">用户管理</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="who" id="sideWho">—</div>
+        <button type="button" class="btn-logout" id="sideLogout">退出登录</button>
+      </div>
+    </aside>
+    <main class="main">
+      <!-- 视频监测 -->
+      <div id="monitorView">
+        <div class="main-head">
+          <h1>多模态智能审核</h1>
+          <p style="margin:0.35rem 0 0;font-size:0.88rem;color:var(--muted);">音 / 画 / 文统一 512 维特征 → AM3 融合 → 规则库与可视化（与平台架构图一致）</p>
+        </div>
+
+        <div class="dash-stats" id="dashStats">
+          <div class="stat-card"><span class="stat-val" id="dashMyUploads">—</span><span class="stat-lab">我的上传</span></div>
+          <div class="stat-card"><span class="stat-val" id="dashAudits">—</span><span class="stat-lab">系统审核记录</span></div>
+          <div class="stat-card hidden" id="dashAdminCard"><span class="stat-val" id="dashUsers">—</span><span class="stat-lab">注册用户</span></div>
+        </div>
+
+        <details class="arch" id="archPanel">
+          <summary>系统架构与数据流（对齐开题报告 / PPT 四层图）</summary>
+          <p class="arch-static-lead">
+            <strong>预处理已实现三模态</strong>（文本 BERT · 图像 RoI 关键帧 · 音频梅尔谱），经投影层各为
+            <strong>512</strong> 维并写入同一 <code>.pt</code>。<strong>离线 manifest</strong> 样本在文件内带
+            <code>label_id</code> / <code>label_name</code> 供训练；<strong>用户上传</strong>在线编码多为占位 safe，
+            推理类别由 <strong>AM3 + 规则库</strong>给出。下图要点来自实时 <code>audit_rules.yaml</code>。
+          </p>
+          <div class="arch-layers" id="archLayers"><p style="margin:0;font-size:0.84rem;color:var(--muted);">展开后加载四层说明…</p></div>
+        </details>
+
+        <div class="panel">
+          <h2>新手三步引导</h2>
+          <div class="row-actions">
+            <button type="button" class="btn btn-secondary" id="btnGuideStep1" style="width:auto;padding:0.55rem 0.9rem;">第1步：上传视频</button>
+            <button type="button" class="btn btn-secondary" id="btnGuideStep2" style="width:auto;padding:0.55rem 0.9rem;">第2步：一键检测</button>
+            <button type="button" class="btn btn-secondary" id="btnGuideStep3" style="width:auto;padding:0.55rem 0.9rem;">第3步：导出报告</button>
+          </div>
+          <p class="hint" style="margin-top:0.5rem;">建议按 1→2→3 使用。简洁模式下会自动隐藏不必要高级项。</p>
+        </div>
+
+        <div class="panel">
+          <h2>检测与上传</h2>
+          <div class="row-actions">
+            <button type="button" class="btn btn-primary" id="btnDemo">示例检测</button>
+            <button type="button" class="btn btn-secondary" id="btnQuick">仅结论</button>
+            <button type="button" class="btn btn-secondary" id="btnExportReviewPool">导出复核候选</button>
+            <button type="button" class="btn btn-secondary" id="btnExportReviewCsv">导出复核模板CSV</button>
+            <button type="button" class="btn btn-secondary" id="btnExportUserReport">导出简明报告</button>
+            <select id="modeSel" style="min-width: 160px; border:1px solid var(--line); border-radius:10px; padding:0.4rem 0.55rem; font-size:0.85rem;">
+              <option value="lite" selected>Lite（默认）</option>
+              <option value="strong">Strong（BLIP增强）</option>
+            </select>
+            <label style="font-size:0.8rem;color:var(--muted);display:flex;align-items:center;gap:0.35rem;">
+              <input type="checkbox" id="simpleUserMode" checked />
+              普通用户简洁模式
+            </label>
+          </div>
+          <div class="upload-zone">
+            <p class="hint">支持 MP4 / MOV / AVI / MKV；大文件自动分片。检测效果依赖与训练一致的 <strong>preprocess_encoders.pt</strong>、模型权重，Strong 模式还需 BLIP 侧车缓存命中。</p>
+            <input type="file" id="fileUp" accept=".mp4,.mov,.avi,.mkv,video/*" />
+            <div class="row-actions">
+              <button type="button" class="btn btn-secondary" id="btnUpload">上传</button>
+              <button type="button" class="btn btn-primary" id="btnEncodeAnalyze">上传并检测</button>
+              <button type="button" class="btn btn-secondary hidden" id="btnStrongAgain">BLIP就绪后强增强复分析</button>
+            </div>
+            <div style="margin-top:0.4rem;display:flex;gap:0.7rem;align-items:center;flex-wrap:wrap;">
+              <label style="font-size:0.82rem;color:var(--muted);display:flex;align-items:center;gap:0.35rem;">
+                <input type="checkbox" id="autoStrongRetry" checked />
+                BLIP 就绪后自动以 Strong 复分析
+              </label>
+              <span id="blipLiveHint" style="font-size:0.8rem;color:var(--muted);">BLIP 状态：—</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="status-line" id="statusLine"></p>
+        <div class="panel" id="advancedTunePanel" style="padding:0.75rem 0.85rem;">
+          <h2 style="margin-bottom:0.45rem;">在线调参与监控（不重训）</h2>
+          <div style="margin-bottom:0.45rem;display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
+            <label style="font-size:0.8rem;color:var(--muted);">参数预设</label>
+            <select id="presetSel" style="min-width:180px;border:1px solid var(--line);border-radius:8px;padding:0.35rem 0.45rem;font-size:0.82rem;">
+              <option value="balanced" selected>平衡（普通用户推荐）</option>
+              <option value="strict">严格复核（宁可多复核）</option>
+              <option value="recall">高召回（宁可多提醒）</option>
+            </select>
+            <button type="button" class="btn btn-secondary" id="btnApplyPreset" style="width:auto;margin:0;padding:0.45rem 0.8rem;">应用预设</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:0.6rem;">
+            <label style="font-size:0.8rem;color:var(--muted);">歧义 margin
+              <input type="range" id="tuneMargin" min="0.05" max="0.30" step="0.01" value="0.15" />
+              <span id="tuneMarginVal">0.15</span>
+            </label>
+            <label style="font-size:0.8rem;color:var(--muted);">场景最小分
+              <input type="range" id="tuneScenarioMin" min="0.03" max="0.30" step="0.01" value="0.05" />
+              <span id="tuneScenarioVal">0.05</span>
+            </label>
+            <label style="font-size:0.8rem;color:var(--muted);">全类阈值偏置
+              <input type="range" id="tuneMinDelta" min="-0.10" max="0.10" step="0.01" value="0.00" />
+              <span id="tuneMinDeltaVal">0.00</span>
+            </label>
+          </div>
+          <p id="runtimeMetrics" style="margin:0.45rem 0 0;font-size:0.8rem;color:var(--muted);">BLIP监控：—</p>
+          <p id="evidenceText" style="margin:0.35rem 0 0;font-size:0.8rem;color:var(--muted);">证据链：—</p>
+          <details style="margin-top:0.35rem;">
+            <summary style="font-size:0.8rem;color:var(--muted);cursor:pointer;">证据链详情</summary>
+            <pre id="evidenceDetail" style="margin-top:0.4rem;white-space:pre-wrap;font-size:0.76rem;background:#fafafa;border:1px solid var(--line);border-radius:8px;padding:0.5rem;">—</pre>
+          </details>
+        </div>
+
+        <div id="pipelineStrip" class="pipe-strip hidden" aria-live="polite"></div>
+        <div id="modelHealthBanner" class="notice hidden" role="status"></div>
+
+        <div id="outcomeBlock" class="panel hidden">
+          <div class="outcome-tag">类别</div>
+          <div class="outcome-main" id="outcomeCategory">—</div>
+          <div class="outcome-num" id="outcomeConfidence">—</div>
+          <div class="outcome-tip" id="outcomeSub"></div>
+          <div id="outcomePills"></div>
+          <div class="advice" id="outcomeAdvice">—</div>
+        </div>
+
+        <div id="friendlyPanel" class="panel hidden">
+          <h2>统一风险标签（模型五类 + 扩展类）</h2>
+          <p style="margin:0 0 0.6rem;font-size:0.8rem;color:var(--muted);">前五项来自 AM3 主模型；扩展类由规则与场景推演给出，用于业务复核。仅对主因或足够强信号显示百分比与色条，其余为「—」。橙色高亮为本次命中。</p>
+          <div id="friendlyBars"></div>
+        </div>
+
+        <div id="vizBlock" class="panel hidden">
+          <h2>结果可视化</h2>
+          <div id="timelineBox">
+            <div class="timeline-rail" aria-hidden="true">
+              <div class="timeline-base"></div>
+              <div class="timeline-segments" id="timelineSegLayer"></div>
+              <div class="timeline-ticks" id="timelineTicks"></div>
+            </div>
+            <div class="axis"><span>开头</span><span id="timelineMidLabel">—</span><span id="timelineEndLabel">—</span></div>
+          </div>
+          <h2 style="margin-top:1.1rem;font-size:0.95rem;">热力</h2>
+          <canvas id="heatCanvas" width="640" height="52"></canvas>
+          <div class="axis"><span>0</span><span id="durLabel">—</span></div>
+          <h2 style="margin-top:0.85rem;font-size:0.95rem;">时段</h2>
+          <ul class="seg-list" id="segList"></ul>
+        </div>
+
+        <details class="tech">
+          <summary>调试</summary>
+          <div class="inner">
+            <label>feature_pt</label>
+            <input type="text" id="feat" />
+            <label>video 路径</label>
+            <input type="text" id="video" />
+            <label>video_id</label>
+            <input type="text" id="vid" />
+            <div class="row-actions">
+              <button type="button" class="btn btn-secondary" id="btnAnalyze">分析</button>
+              <button type="button" class="btn btn-secondary" id="btnHistory">日志</button>
+            </div>
+            <pre id="raw" class="hidden"></pre>
+          </div>
+        </details>
+      </div>
+
+      <!-- 复核回写向导 -->
+      <div id="writebackView" class="hidden">
+        <div class="main-head">
+          <h1>复核回写向导</h1>
+          <p style="margin:0.35rem 0 0;font-size:0.88rem;color:var(--muted);">上传人工复核 CSV，自动校验字段与标签范围，确认后可用脚本回写 gold_labels。</p>
+        </div>
+        <div class="panel">
+          <div class="row-actions">
+            <button type="button" class="btn btn-secondary" id="btnWbExportTemplate" style="width:auto;padding:0.55rem 0.95rem;">先导出复核模板CSV</button>
+            <input type="file" id="wbCsvFile" accept=".csv,text/csv" />
+            <button type="button" class="btn btn-primary" id="btnWbValidate" style="width:auto;padding:0.55rem 0.95rem;">校验CSV</button>
+          </div>
+          <p class="hint" style="margin-top:0.5rem;">必填列：<code>video_rel_path</code>、<code>final_label_id</code>（范围 0-4）。</p>
+          <pre id="wbResult" style="white-space:pre-wrap;margin-top:0.7rem;background:#fafafa;border:1px solid var(--line);border-radius:10px;padding:0.7rem;">尚未校验。</pre>
+        </div>
+      </div>
+
+      <!-- 数据统计 -->
+      <div id="statsView" class="hidden">
+        <div class="main-head">
+          <h1>数据统计</h1>
+          <p style="margin:0.35rem 0 0;font-size:0.88rem;color:var(--muted);">审核量与上传概况</p>
+        </div>
+        <div class="dash-stats" style="margin-top:0.5rem">
+          <div class="stat-card"><span class="stat-val" id="stMyUploads">—</span><span class="stat-lab">我的上传</span></div>
+          <div class="stat-card"><span class="stat-val" id="stAudits">—</span><span class="stat-lab">系统审核记录总数</span></div>
+          <div class="stat-card hidden" id="stAdminCard"><span class="stat-val" id="stUsers">—</span><span class="stat-lab">用户数</span></div>
+          <div class="stat-card hidden" id="stUpAllCard"><span class="stat-val" id="stUpAll">—</span><span class="stat-lab">全站上传数</span></div>
+        </div>
+      </div>
+
+      <!-- 上传记录 -->
+      <div id="recordsView" class="hidden">
+        <div class="main-head">
+          <h1>上传与处理</h1>
+          <p id="recordsHint" style="margin:0.35rem 0 0;font-size:0.88rem;color:var(--muted);">可删除自己的上传及视频文件；管理员可管理全部记录。</p>
+        </div>
+        <div class="panel">
+          <button type="button" class="btn btn-secondary" id="btnRefreshRec" style="width:auto;margin-top:0">刷新</button>
+          <div id="recordsList" style="margin-top:0.75rem"></div>
+        </div>
+      </div>
+
+      <!-- 用户管理（管理员） -->
+      <div id="adminView" class="hidden">
+        <div class="main-head">
+          <h1>用户管理</h1>
+          <p style="margin:0.35rem 0 0;font-size:0.88rem;color:var(--muted);">RBAC · 仅管理员</p>
+        </div>
+        <div class="panel">
+          <div class="admin-toolbar">
+            <span style="font-size:0.82rem;color:var(--muted);font-weight:600;">新建用户</span>
+            <input type="text" id="newUserName" placeholder="用户名" style="width:140px" autocomplete="off" />
+            <input type="password" id="newUserPass" placeholder="密码" style="width:120px" autocomplete="new-password" />
+            <select id="newUserRole">
+              <option value="user">user</option>
+              <option value="admin">admin</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="btnCreateUser" style="width:auto;margin:0;padding:0.5rem 1rem">创建</button>
+            <button type="button" class="btn btn-secondary" id="btnRefreshUsers" style="width:auto;margin:0;padding:0.5rem 1rem">刷新列表</button>
+          </div>
+          <div class="user-table-wrap" style="overflow:auto">
+            <table class="user-table" id="userTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>用户名</th>
+                  <th>角色</th>
+                  <th>注册时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="userTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const JWT_KEY = "audit_jwt";
+    const CHUNK_THRESHOLD = 3 * 1024 * 1024;
+    const DEFAULT_UPLOAD_RECOMMENDED_MAX_SEC = 180;
+    const DEFAULT_UPLOAD_HARD_MAX_SEC = 600;
+    let currentUser = null;
+    let lastUploadRel = null;
+    let serverEncodeEnabled = true;
+    let uploadRecommendedMaxSec = DEFAULT_UPLOAD_RECOMMENDED_MAX_SEC;
+    let uploadHardMaxSec = DEFAULT_UPLOAD_HARD_MAX_SEC;
+    let longVideoSoftDegradeEnabled = true;
+    let longVideoFpsSampleCap = 0.55;
+    let longVideoMaxFramesCap = 24;
+    let blipPollTimer = null;
+    let blipAutoRetryArmed = false;
+    let analyzingNow = false;
+    let lastAnalyzeData = null;
+    let runtimeTune = { ambiguous_margin: 0.15, daily_scenario_min_score: 0.05, min_confidence_delta: 0.0 };
+
+    try {
+      if (localStorage.getItem(JWT_KEY)) localStorage.removeItem(JWT_KEY);
+    } catch (e) {}
+
+    const canvas = document.getElementById("heatCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function getToken() {
+      try {
+        return sessionStorage.getItem(JWT_KEY) || "";
+      } catch (e) {
+        return "";
+      }
+    }
+    function setToken(t) {
+      try {
+        if (t) sessionStorage.setItem(JWT_KEY, t);
+        else sessionStorage.removeItem(JWT_KEY);
+      } catch (e) {}
+    }
+    function authHeaders(json) {
+      const h = {};
+      if (json) h["Content-Type"] = "application/json";
+      const tok = getToken();
+      if (tok) h["Authorization"] = "Bearer " + tok;
+      return h;
+    }
+
+    function setStatus(t) {
+      document.getElementById("statusLine").textContent = t || "";
+    }
+
+    function downloadJsonFile(filename, obj) {
+      const text = JSON.stringify(obj, null, 2);
+      const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadTextFile(filename, text) {
+      const blob = new Blob([String(text || "")], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadCsvFile(filename, header, rows) {
+      function esc(v) {
+        const s = String(v == null ? "" : v);
+        if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+        return s;
+      }
+      const lines = [];
+      lines.push(header.map(esc).join(","));
+      (rows || []).forEach((r) => lines.push((r || []).map(esc).join(",")));
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function classifyErrorMessage(raw, fallback) {
+      const msg = String(raw || fallback || "操作失败");
+      const low = msg.toLowerCase();
+      if (low.includes("401") || low.includes("token") || low.includes("jwt") || low.includes("登录")) {
+        return "登录状态已失效，请重新登录后重试。";
+      }
+      if (low.includes("403") || low.includes("无权") || low.includes("权限")) {
+        return "当前账号权限不足，无法执行该操作。";
+      }
+      if (low.includes("timeout") || low.includes("network") || low.includes("failed to fetch")) {
+        return "网络超时或连接异常，请检查网络后重试。";
+      }
+      if (low.includes("模型文件不存在") || low.includes("model") || low.includes("503")) {
+        return "模型或服务未就绪，请稍后重试或联系管理员。";
+      }
+      if (low.includes("路径无效") || low.includes("invalid") || low.includes("missing")) {
+        return "输入信息不完整或格式不正确，请检查后重试。";
+      }
+      return msg;
+    }
+
+    function showUserError(err, fallback) {
+      const m = classifyErrorMessage(err && (err.message || err.error || err), fallback);
+      setStatus("失败：" + m);
+      alert(m);
+    }
+
+    function applyPreset(name) {
+      const preset = String(name || "balanced");
+      const m = document.getElementById("tuneMargin");
+      const s = document.getElementById("tuneScenarioMin");
+      const d = document.getElementById("tuneMinDelta");
+      if (!m || !s || !d) return;
+      if (preset === "strict") {
+        m.value = "0.18";
+        s.value = "0.08";
+        d.value = "0.02";
+      } else if (preset === "recall") {
+        m.value = "0.12";
+        s.value = "0.04";
+        d.value = "-0.01";
+      } else {
+        m.value = "0.15";
+        s.value = "0.05";
+        d.value = "0.00";
+      }
+      m.dispatchEvent(new Event("input"));
+      s.dispatchEvent(new Event("input"));
+      d.dispatchEvent(new Event("input"));
+    }
+
+    function applySimpleUserMode() {
+      const on = !!document.getElementById("simpleUserMode")?.checked;
+      const tech = document.querySelector("details.tech");
+      const panel = document.getElementById("advancedTunePanel");
+      if (tech) tech.style.display = on ? "none" : "";
+      if (panel) panel.style.display = on ? "none" : "";
+    }
+
+    function enforceModeByRole() {
+      const cb = document.getElementById("simpleUserMode");
+      if (!cb) return;
+      const isAdmin = !!(currentUser && currentUser.role === "admin");
+      // 仅管理员使用专业模式；其他角色固定简明模式
+      cb.checked = !isAdmin;
+      cb.disabled = true;
+      cb.title = isAdmin ? "管理员固定专业模式" : "非管理员固定简明模式";
+      applySimpleUserMode();
+    }
+
+    function bindTuneControls() {
+      const m = document.getElementById("tuneMargin");
+      const s = document.getElementById("tuneScenarioMin");
+      const d = document.getElementById("tuneMinDelta");
+      const mv = document.getElementById("tuneMarginVal");
+      const sv = document.getElementById("tuneScenarioVal");
+      const dv = document.getElementById("tuneMinDeltaVal");
+      function sync() {
+        runtimeTune.ambiguous_margin = Number(m.value);
+        runtimeTune.daily_scenario_min_score = Number(s.value);
+        runtimeTune.min_confidence_delta = Number(d.value);
+        mv.textContent = runtimeTune.ambiguous_margin.toFixed(2);
+        sv.textContent = runtimeTune.daily_scenario_min_score.toFixed(2);
+        dv.textContent = runtimeTune.min_confidence_delta.toFixed(2);
+      }
+      [m, s, d].forEach((x) => x.addEventListener("input", sync));
+      sync();
+    }
+
+    async function refreshRuntimeMetrics() {
+      const el = document.getElementById("runtimeMetrics");
+      try {
+        const r = await fetch("/api/audit/runtime-metrics", { headers: authHeaders(false) });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || "metrics failed");
+        const b = data.blip || {};
+        el.textContent =
+          "BLIP监控：缓存" + (b.cache_ready_files || 0) +
+          "，任务 pending/failed/ready=" + (b.task_pending || 0) + "/" + (b.task_failed || 0) + "/" + (b.task_ready || 0) +
+          "，失败率 " + ((Number(b.task_fail_rate || 0) * 100).toFixed(1)) + "%";
+      } catch (_e) {
+        el.textContent = "BLIP监控：读取失败";
+      }
+    }
+
+    function blipStatusText(bl) {
+      if (!bl || typeof bl !== "object") return "";
+      const st = bl.status || "";
+      if (st === "ready") return "BLIP缓存已就绪";
+      if (st === "pending") return "BLIP缓存生成中";
+      if (st === "failed") return "BLIP缓存生成失败";
+      return "";
+    }
+
+    function stopBlipPolling() {
+      if (blipPollTimer) {
+        clearInterval(blipPollTimer);
+        blipPollTimer = null;
+      }
+    }
+
+    function setBlipLiveHint(msg) {
+      const el = document.getElementById("blipLiveHint");
+      if (el) el.textContent = msg || "BLIP 状态：—";
+    }
+
+    function blipQueryForCurrent() {
+      const vid = document.getElementById("vid").value.trim();
+      const rel = (document.getElementById("video").value || lastUploadRel || "").trim();
+      if (vid) return "video_id=" + encodeURIComponent(vid);
+      if (rel) return "saved_rel_path=" + encodeURIComponent(rel);
+      return "";
+    }
+
+    async function fetchBlipStatusCurrent() {
+      const q = blipQueryForCurrent();
+      if (!q) return null;
+      const r = await fetch("/api/audit/blip-status?" + q, { headers: authHeaders(false) });
+      const d = await r.json();
+      if (!r.ok) return null;
+      return d;
+    }
+
+    async function startBlipPolling(autoRetryStrong) {
+      stopBlipPolling();
+      if (autoRetryStrong) blipAutoRetryArmed = true;
+      const tick = async () => {
+        try {
+          const d = await fetchBlipStatusCurrent();
+          if (!d) {
+            setBlipLiveHint("BLIP 状态：—");
+            return;
+          }
+          const st = String(d.status || "").toLowerCase();
+          if (st === "pending") {
+            setBlipLiveHint("BLIP 状态：生成中…");
+            return;
+          }
+          if (st === "ready") {
+            setBlipLiveHint("BLIP 状态：已就绪");
+            stopBlipPolling();
+            if (blipAutoRetryArmed) {
+              const mode = (document.getElementById("modeSel")?.value || "").toLowerCase();
+              const autoOn = !!document.getElementById("autoStrongRetry")?.checked;
+              if (autoOn && mode === "strong" && !analyzingNow) {
+                blipAutoRetryArmed = false;
+                setStatus("BLIP 已就绪，自动执行 Strong 复分析…");
+                const ok = await postAnalyzeInternal();
+                setStatus(ok ? "Strong 自动复分析完成。" : "");
+              }
+            }
+            return;
+          }
+          if (st === "failed") {
+            setBlipLiveHint("BLIP 状态：生成失败");
+            stopBlipPolling();
+            blipAutoRetryArmed = false;
+            return;
+          }
+          setBlipLiveHint("BLIP 状态：" + st);
+        } catch (_) {}
+      };
+      await tick();
+      blipPollTimer = setInterval(tick, 3000);
+    }
+
+    async function refreshBlipStatusHint() {
+      const btn = document.getElementById("btnStrongAgain");
+      if (!btn) return;
+      const mode = (document.getElementById("modeSel")?.value || "lite").toLowerCase();
+      const vid = document.getElementById("vid").value.trim();
+      const rel = (document.getElementById("video").value || lastUploadRel || "").trim();
+      if (!vid && !rel) {
+        btn.classList.add("hidden");
+        setBlipLiveHint("BLIP 状态：—");
+        stopBlipPolling();
+        return;
+      }
+      try {
+        const q = vid ? ("video_id=" + encodeURIComponent(vid)) : ("saved_rel_path=" + encodeURIComponent(rel));
+        const r = await fetch("/api/audit/blip-status?" + q, { headers: authHeaders(false) });
+        const d = await r.json();
+        if (!r.ok) {
+          btn.classList.add("hidden");
+          setBlipLiveHint("BLIP 状态：—");
+          return;
+        }
+        setBlipLiveHint("BLIP 状态：" + (blipStatusText(d) || "未知"));
+        if (d.status === "pending") {
+          startBlipPolling(mode === "strong");
+        } else if (d.status !== "ready") {
+          stopBlipPolling();
+        }
+        if (d.status === "ready") {
+          if (mode === "strong") btn.classList.add("hidden");
+          else btn.classList.remove("hidden");
+        } else {
+          btn.classList.add("hidden");
+        }
+      } catch (_) {
+        btn.classList.add("hidden");
+        setBlipLiveHint("BLIP 状态：—");
+      }
+    }
+
+    function showApp(user) {
+      currentUser = user;
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      document.getElementById("sideWho").textContent = user ? user.username + " · " + (user.role === "admin" ? "管理员" : "用户") : "";
+      document.querySelectorAll(".nav-admin-only").forEach((el) => {
+        el.classList.toggle("hidden", !user || user.role !== "admin");
+      });
+      refreshServerCaps();
+      refreshRecords();
+      refreshAllStats();
+      enforceModeByRole();
+    }
+    function showLogin() {
+      document.getElementById("appShell").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      currentUser = null;
+      enforceModeByRole();
+    }
+
+    async function loadMe() {
+      const tok = getToken();
+      if (!tok) {
+        showLogin();
+        return;
+      }
+      const r = await fetch("/api/auth/me", { headers: authHeaders(false) });
+      const d = await r.json();
+      if (r.ok) showApp(d);
+      else {
+        setToken("");
+        showLogin();
+      }
+    }
+
+    document.getElementById("lgLogin").addEventListener("click", async () => {
+      const u = document.getElementById("lgUser").value.trim();
+      const p = document.getElementById("lgPass").value;
+      const r = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: u, password: p }),
+      });
+      const d = await r.json();
+      if (!r.ok) return alert(d.error || "登录失败");
+      setToken(d.access_token);
+      showApp(d.user);
+    });
+    document.getElementById("lgRegister").addEventListener("click", async () => {
+      const u = document.getElementById("lgUser").value.trim();
+      const p = document.getElementById("lgPass").value;
+      const r = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: u, password: p }),
+      });
+      const d = await r.json();
+      if (!r.ok) return alert(d.error || "注册失败");
+      setToken(d.access_token);
+      showApp(d.user);
+    });
+    document.getElementById("sideLogout").addEventListener("click", () => {
+      setToken("");
+      showLogin();
+    });
+
+    function switchMainView(v) {
+      document.getElementById("monitorView").classList.toggle("hidden", v !== "monitor");
+      document.getElementById("writebackView").classList.toggle("hidden", v !== "writeback");
+      document.getElementById("statsView").classList.toggle("hidden", v !== "stats");
+      document.getElementById("recordsView").classList.toggle("hidden", v !== "records");
+      document.getElementById("adminView").classList.toggle("hidden", v !== "admin");
+    }
+
+    function applyStatsToDashboard(d) {
+      const du = document.getElementById("dashMyUploads");
+      const da = document.getElementById("dashAudits");
+      if (du) du.textContent = d.my_uploads;
+      if (da) da.textContent = d.total_audit_logs;
+      const adm = d.users_count != null;
+      const dac = document.getElementById("dashAdminCard");
+      if (dac) dac.classList.toggle("hidden", !adm);
+      if (adm) {
+        const uel = document.getElementById("dashUsers");
+        if (uel) uel.textContent = d.users_count;
+      }
+    }
+
+    function applyStatsToStatsPage(d) {
+      const a = document.getElementById("stMyUploads");
+      const b = document.getElementById("stAudits");
+      if (a) a.textContent = d.my_uploads;
+      if (b) b.textContent = d.total_audit_logs;
+      const adm = d.users_count != null;
+      const sac = document.getElementById("stAdminCard");
+      const suc = document.getElementById("stUpAllCard");
+      if (sac) sac.classList.toggle("hidden", !adm);
+      if (suc) suc.classList.toggle("hidden", !adm);
+      if (adm) {
+        const u = document.getElementById("stUsers");
+        const up = document.getElementById("stUpAll");
+        if (u) u.textContent = d.users_count;
+        if (up) up.textContent = d.uploads_total;
+      }
+    }
+
+    async function refreshAllStats() {
+      if (!getToken()) return;
+      try {
+        const r = await fetch("/api/audit/stats", { headers: authHeaders(false) });
+        const d = await r.json();
+        if (!r.ok) return;
+        applyStatsToDashboard(d);
+        applyStatsToStatsPage(d);
+      } catch (e) {}
+    }
+
+    async function loadAdminUsers() {
+      const tb = document.getElementById("userTableBody");
+      if (!tb) return;
+      tb.innerHTML = "";
+      const r = await fetch("/api/auth/users", { headers: authHeaders(false) });
+      const d = await r.json();
+      if (!r.ok) {
+        tb.innerHTML = "<tr><td colspan='5'>" + (d.error || "加载失败") + "</td></tr>";
+        return;
+      }
+      (d.items || []).forEach((u) => {
+        const tr = document.createElement("tr");
+        const tdId = document.createElement("td");
+        tdId.textContent = String(u.id);
+        const tdName = document.createElement("td");
+        tdName.textContent = u.username || "";
+        const tdRole = document.createElement("td");
+        const sel = document.createElement("select");
+        sel.className = "user-role-sel";
+        sel.dataset.uid = String(u.id);
+        ["user", "admin"].forEach((role) => {
+          const opt = document.createElement("option");
+          opt.value = role;
+          opt.textContent = role;
+          if ((u.role || "") === role) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        tdRole.appendChild(sel);
+        const tdTime = document.createElement("td");
+        tdTime.textContent = (u.created_at || "").replace("T", " ").slice(0, 19);
+        const tdAct = document.createElement("td");
+        const bSave = document.createElement("button");
+        bSave.type = "button";
+        bSave.className = "btn-inline save btn-user-save-role";
+        bSave.textContent = "保存角色";
+        bSave.dataset.uid = String(u.id);
+        const bPw = document.createElement("button");
+        bPw.type = "button";
+        bPw.className = "btn-inline pw btn-user-pw";
+        bPw.textContent = "重置密码";
+        bPw.dataset.uid = String(u.id);
+        const bDel = document.createElement("button");
+        bDel.type = "button";
+        bDel.className = "btn-inline del btn-user-del";
+        bDel.textContent = "删除";
+        bDel.dataset.uid = String(u.id);
+        tdAct.appendChild(bSave);
+        tdAct.appendChild(bPw);
+        tdAct.appendChild(bDel);
+        tr.appendChild(tdId);
+        tr.appendChild(tdName);
+        tr.appendChild(tdRole);
+        tr.appendChild(tdTime);
+        tr.appendChild(tdAct);
+        tb.appendChild(tr);
+      });
+      if (!tb.childElementCount) tb.innerHTML = "<tr><td colspan='5'>无用户</td></tr>";
+    }
+
+    document.getElementById("btnCreateUser").addEventListener("click", async () => {
+      const name = document.getElementById("newUserName").value.trim();
+      const pass = document.getElementById("newUserPass").value;
+      const role = document.getElementById("newUserRole").value;
+      if (name.length < 2) return alert("用户名至少 2 个字符");
+      if (pass.length < 4) return alert("密码至少 4 位");
+      const r = await fetch("/api/auth/users", {
+        method: "POST",
+        headers: authHeaders(true),
+        body: JSON.stringify({ username: name, password: pass, role: role }),
+      });
+      const d = await r.json();
+      if (!r.ok) return alert(d.error || "创建失败");
+      document.getElementById("newUserName").value = "";
+      document.getElementById("newUserPass").value = "";
+      await loadAdminUsers();
+      refreshAllStats();
+    });
+
+    document.getElementById("userTableBody").addEventListener("click", async (ev) => {
+      const t = ev.target;
+      if (!(t instanceof HTMLElement)) return;
+      const uid = t.dataset.uid;
+      if (!uid) return;
+      const tr = t.closest("tr");
+      const sel = tr ? tr.querySelector("select.user-role-sel") : null;
+      if (t.classList.contains("btn-user-save-role") && sel) {
+        const r = await fetch("/api/auth/users/" + uid, {
+          method: "PATCH",
+          headers: authHeaders(true),
+          body: JSON.stringify({ role: sel.value }),
+        });
+        const d = await r.json();
+        if (!r.ok) return alert(d.error || "保存失败");
+        await loadAdminUsers();
+        refreshAllStats();
+      }
+      if (t.classList.contains("btn-user-pw")) {
+        const pw = prompt("输入新密码（至少 4 位）");
+        if (pw == null) return;
+        if (pw.length < 4) return alert("密码至少 4 位");
+        const r = await fetch("/api/auth/users/" + uid, {
+          method: "PATCH",
+          headers: authHeaders(true),
+          body: JSON.stringify({ password: pw }),
+        });
+        const d = await r.json();
+        if (!r.ok) return alert(d.error || "修改失败");
+        alert("已更新密码");
+      }
+      if (t.classList.contains("btn-user-del")) {
+        if (!confirm("确定删除该用户？")) return;
+        const r = await fetch("/api/auth/users/" + uid, { method: "DELETE", headers: authHeaders(false) });
+        const d = await r.json();
+        if (!r.ok) return alert(d.error || "删除失败");
+        await loadAdminUsers();
+        refreshAllStats();
+      }
+    });
+
+    document.querySelectorAll(".nav-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        const v = b.getAttribute("data-view");
+        switchMainView(v);
+        if (v === "records") refreshRecords();
+        if (v === "stats") refreshAllStats();
+        if (v === "admin") loadAdminUsers();
+      });
+    });
+
+    document.getElementById("btnRefreshUsers").addEventListener("click", loadAdminUsers);
+
+    async function refreshServerCaps() {
+      try {
+        const r = await fetch("/api/audit/status");
+        const s = await r.json();
+        if (r.ok) {
+          serverEncodeEnabled = !!s.encode_enabled;
+          if (Number.isFinite(Number(s.upload_recommended_max_sec))) {
+            uploadRecommendedMaxSec = Math.max(30, Number(s.upload_recommended_max_sec));
+          }
+          if (Number.isFinite(Number(s.upload_hard_max_sec))) {
+            uploadHardMaxSec = Math.max(uploadRecommendedMaxSec, Number(s.upload_hard_max_sec));
+          }
+          longVideoSoftDegradeEnabled = s.long_video_soft_degrade_enabled !== false;
+          if (Number.isFinite(Number(s.long_video_fps_sample_cap))) {
+            longVideoFpsSampleCap = Math.max(0.1, Number(s.long_video_fps_sample_cap));
+          }
+          if (Number.isFinite(Number(s.long_video_max_frames_cap))) {
+            longVideoMaxFramesCap = Math.max(8, Number(s.long_video_max_frames_cap));
+          }
+        }
+      } catch {}
+    }
+
+    async function getVideoDurationSec(file) {
+      return new Promise((resolve) => {
+        const video = document.createElement("video");
+        const url = URL.createObjectURL(file);
+        let done = false;
+        function finish(v) {
+          if (done) return;
+          done = true;
+          try {
+            URL.revokeObjectURL(url);
+          } catch {}
+          resolve(v);
+        }
+        video.preload = "metadata";
+        video.onloadedmetadata = () => {
+          const d = Number(video.duration);
+          if (Number.isFinite(d) && d > 0) finish(d);
+          else finish(null);
+        };
+        video.onerror = () => finish(null);
+        video.src = url;
+      });
+    }
+
+    async function refreshRecords() {
+      const host = document.getElementById("recordsList");
+      if (!getToken()) return;
+      const isAdm = currentUser && currentUser.role === "admin";
+      const url = isAdm ? "/api/audit/my-uploads?limit=200&all=1" : "/api/audit/my-uploads?limit=50";
+      const r = await fetch(url, { headers: authHeaders(false) });
+      const d = await r.json();
+      host.innerHTML = "";
+      if (!r.ok) {
+        host.textContent = "加载失败";
+        return;
+      }
+      (d.items || []).forEach((it) => {
+        const div = document.createElement("div");
+        div.className = "rec-item";
+        const meta = document.createElement("div");
+        meta.className = "rec-meta";
+        let prefix = "";
+        if (isAdm && it.user_id != null) prefix = "用户#" + it.user_id + " · ";
+        meta.textContent =
+          prefix +
+          (it.created_at || "").replace("T", " ").slice(0, 19) +
+          " · " +
+          (it.method === "chunked" ? "分片" : "整段") +
+          " · " +
+          (it.saved_rel_path || "");
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "btn-inline del btn-rec-del";
+        del.textContent = "删除";
+        del.dataset.uploadId = String(it.id);
+        del.title = "删除记录并移除服务器上的视频";
+        div.appendChild(meta);
+        div.appendChild(del);
+        host.appendChild(div);
+      });
+      if (!host.childElementCount) host.innerHTML = "<div class='rec-item'><span class='rec-meta'>暂无上传记录</span></div>";
+    }
+
+    document.getElementById("recordsList").addEventListener("click", async (ev) => {
+      const t = ev.target;
+      if (!(t instanceof HTMLElement) || !t.classList.contains("btn-rec-del")) return;
+      const id = t.dataset.uploadId;
+      if (!id) return;
+      if (!confirm("确定删除该上传记录并移除服务器上的视频文件？")) return;
+      const r = await fetch("/api/audit/uploads/" + id, { method: "DELETE", headers: authHeaders(false) });
+      const d = await r.json();
+      if (!r.ok) return alert(d.error || "删除失败");
+      refreshRecords();
+      refreshAllStats();
+    });
+
+    document.getElementById("btnRefreshRec").addEventListener("click", refreshRecords);
+
+    function riskColor(r) {
+      const t = Math.max(0, Math.min(1, r));
+      const g = Math.round(200 * (1 - t));
+      const rb = Math.round(30 + 200 * t);
+      return `rgb(${rb},${g},${Math.round(70 * (1 - t))})`;
+    }
+
+    function timelineScaleDur(tl) {
+      let d = Number(tl.duration_sec) || 0;
+      const pts = tl.points || [];
+      const segs = tl.segments || [];
+      pts.forEach((p) => {
+        const t = Number(p.t);
+        if (!isNaN(t)) d = Math.max(d, t);
+      });
+      segs.forEach((s) => {
+        const a = Number(s.t_start);
+        const b = Number(s.t_end);
+        if (!isNaN(a)) d = Math.max(d, a);
+        if (!isNaN(b)) d = Math.max(d, b);
+      });
+      return d > 0 ? d : 1;
+    }
+
+    function renderTimelineViz(timeline) {
+      const box = document.getElementById("timelineBox");
+      const segLayer = document.getElementById("timelineSegLayer");
+      const tickLayer = document.getElementById("timelineTicks");
+      const dur = timelineScaleDur(timeline);
+      const pts = timeline.points || [];
+      const segs = timeline.segments || [];
+      if (dur <= 0 && !pts.length && !segs.length) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "block";
+      document.getElementById("timelineMidLabel").textContent = "约 " + (dur / 2).toFixed(0) + " 秒";
+      document.getElementById("timelineEndLabel").textContent = "约 " + dur.toFixed(0) + " 秒";
+      segLayer.innerHTML = "";
+      segs.forEach((s) => {
+        const t0 = Number(s.t_start) || 0;
+        const t1 = Number(s.t_end) || t0;
+        const el = document.createElement("div");
+        el.className = "timeline-seg";
+        el.style.left = (t0 / dur) * 100 + "%";
+        el.style.width = Math.max(((t1 - t0) / dur) * 100, 0.35) + "%";
+        el.title = "约 " + t0.toFixed(0) + "～" + t1.toFixed(0) + " 秒";
+        segLayer.appendChild(el);
+      });
+      tickLayer.innerHTML = "";
+      pts.forEach((p) => {
+        const t = Number(p.t) || 0;
+        const el = document.createElement("div");
+        el.className = "timeline-tick " + (p.flag === "review" ? "review" : "ok");
+        el.style.left = (t / dur) * 100 + "%";
+        el.title = "约 " + t.toFixed(1) + " 秒";
+        tickLayer.appendChild(el);
+      });
+    }
+
+    function drawHeatmap(timeline) {
+      const pts = timeline.points || [];
+      const dur = timeline.duration_sec || 0;
+      document.getElementById("durLabel").textContent = dur > 0 ? "约 " + dur.toFixed(0) + " 秒" : "—";
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, w, h);
+      if (!pts.length) return;
+      const n = pts.length;
+      const bw = w / n;
+      for (let k = 0; k < n; k++) {
+        ctx.fillStyle = riskColor(pts[k].risk);
+        ctx.fillRect(Math.floor(k * bw), 0, Math.ceil(bw + 0.5), h);
+      }
+      renderTimelineViz(timeline);
+    }
+
+    function fillSegments(timeline) {
+      const ul = document.getElementById("segList");
+      ul.innerHTML = "";
+      const segs = timeline.segments || [];
+      if (!segs.length) {
+        ul.innerHTML = "<li>—</li>";
+        return;
+      }
+      segs.forEach((s) => {
+        const li = document.createElement("li");
+        li.textContent = s.t_start + "s – " + s.t_end + "s";
+        ul.appendChild(li);
+      });
+    }
+
+    let _archLayersLoaded = false;
+    async function loadArchLayersOnce() {
+      if (_archLayersLoaded) return;
+      const host = document.getElementById("archLayers");
+      if (!host) return;
+      try {
+        const r = await fetch("/api/audit/rules");
+        const rules = await r.json();
+        const al = rules.architecture_layers || {};
+        const order = ["frontend", "processing", "model", "data_service"];
+        host.innerHTML = "";
+        order.forEach((key) => {
+          const block = al[key];
+          if (!block) return;
+          const div = document.createElement("div");
+          div.className = "arch-layer";
+          const title = document.createElement("div");
+          title.className = "arch-layer-title";
+          title.textContent = block.title || key;
+          const ul = document.createElement("ul");
+          (block.items || []).forEach((item) => {
+            const li = document.createElement("li");
+            li.textContent = item;
+            ul.appendChild(li);
+          });
+          div.appendChild(title);
+          div.appendChild(ul);
+          host.appendChild(div);
+        });
+        _archLayersLoaded = true;
+      } catch (e) {
+        host.innerHTML =
+          "<p style='margin:0;font-size:0.84rem;color:var(--bad);'>无法加载 /api/audit/rules，请确认后端已启动。</p>";
+      }
+    }
+
+    function renderPipelineAndHealth(data) {
+      const strip = document.getElementById("pipelineStrip");
+      const banner = document.getElementById("modelHealthBanner");
+      const sheet = data.preprocess_fact_sheet;
+      if (strip) {
+        if (!sheet) {
+          strip.classList.add("hidden");
+          strip.innerHTML = "";
+        } else {
+          strip.classList.remove("hidden");
+          const fm = data.fusion_meta || {};
+          const mu = fm.multimodal || {};
+          const mods = sheet.modalities || [];
+          let html =
+            '<div class="pipe-title">多模态联合审核（AM3：音 · 画 · 文同步进入融合网络）</div><div class="pipe-grid">';
+          if (sheet.multimodal_audit_zh) {
+            html +=
+              '<div class="pipe-item" style="grid-column:1/-1;background:#eef2ff;border-color:#a5b4fc">' +
+              sheet.multimodal_audit_zh +
+              "</div>";
+          }
+          if (mu.core_zh) {
+            html +=
+              '<div class="pipe-item" style="grid-column:1/-1;background:#f1f5f9"><strong>本次推理</strong>　' +
+              mu.core_zh +
+              "</div>";
+          }
+          if (Array.isArray(mu.branches)) {
+            mu.branches.forEach((b) => {
+              const lab = b.zh || b.key || "";
+              const n = b.l2_norm != null ? b.l2_norm : "—";
+              html +=
+                '<div class="pipe-item"><strong>' +
+                lab +
+                '</strong><br/><span style="font-size:0.78rem;color:var(--muted)">特征 L2≈' +
+                n +
+                "（已与其它模态一并输入 AM3）</span></div>";
+            });
+          }
+          if (mu.nl_refinement_applied) {
+            html +=
+              '<div class="pipe-item" style="grid-column:1/-1;font-size:0.78rem;color:#3730a3">已对 AM3 概率叠加 NLI 文本后验校准（仍保留三模态主干结果为基础）。</div>';
+          } else if (mu.post_hoc_zh) {
+            html +=
+              '<div class="pipe-item" style="grid-column:1/-1;font-size:0.78rem;color:#64748b">' +
+              mu.post_hoc_zh +
+              "</div>";
+          }
+          html += '<div class="pipe-item" style="grid-column:1/-1;font-size:0.72rem;font-weight:600;color:#4338ca">特征编码（预处理）</div>';
+          mods.forEach((m) => {
+            html +=
+              '<div class="pipe-item"><strong>' +
+              (m.zh || m.name || "") +
+              "</strong><br/>" +
+              (m.steps_zh || "") +
+              "</div>";
+          });
+          if (sheet.labels_zh) {
+            html +=
+              '<div class="pipe-item" style="grid-column:1/-1;font-size:0.78rem">' +
+              sheet.labels_zh +
+              "</div>";
+          }
+          const mm = data.manifest_match;
+          if (mm && (mm.label_id != null || mm.label_name)) {
+            html +=
+              '<div class="pipe-item" style="grid-column:1/-1"><strong>Manifest 离线标注</strong>（训练对齐）　label_id=' +
+              (mm.label_id != null ? mm.label_id : "—") +
+              "　" +
+              (mm.label_name || "") +
+              "</div>";
+          }
+          html +=
+            '<div class="pipe-item" style="grid-column:1/-1;font-size:0.78rem;color:#64748b">' +
+            (sheet.blip_zh || "") +
+            "</div>";
+          html +=
+            '<div class="pipe-item" style="grid-column:1/-1;font-size:0.78rem;color:#64748b">' +
+            (sheet.am3_zh || "") +
+            "</div>";
+          html +=
+            '<div class="pipe-item" style="grid-column:1/-1;font-size:0.78rem;color:#b45309;background:#fffbeb;border-color:#fcd34d">' +
+            (sheet.accuracy_note_zh || "") +
+            "</div>";
+          html += "</div>";
+          strip.innerHTML = html;
+        }
+      }
+      if (banner) {
+        const fm = data.fusion_meta || {};
+        const blip = fm.blip || {};
+        const w = blip.warning_zh || "";
+        const kind = (fm.model_kind || "").toLowerCase();
+        if (w && kind === "strong") {
+          banner.textContent = w;
+          banner.classList.remove("hidden");
+        } else {
+          banner.classList.add("hidden");
+          banner.textContent = "";
+        }
+      }
+    }
+
+    const _archPanel = document.getElementById("archPanel");
+    if (_archPanel) {
+      _archPanel.addEventListener("toggle", function () {
+        if (this.open) loadArchLayersOnce();
+      });
+    }
+
+    function renderFriendlyCategories(cats, hitIdSet) {
+      const panel = document.getElementById("friendlyPanel");
+      const host = document.getElementById("friendlyBars");
+      if (!cats || !cats.length) {
+        panel.classList.add("hidden");
+        return;
+      }
+      panel.classList.remove("hidden");
+      host.innerHTML = "";
+      const hit = hitIdSet instanceof Set ? hitIdSet : new Set();
+      cats.forEach((c) => {
+        const row = document.createElement("div");
+        const isDerived = c.kind === "derived";
+        row.className =
+          "fc-row" +
+          (isDerived ? " fc-ref" : "") +
+          (c.kind === "reference" ? " fc-ref" : "") +
+          (c.kind === "scenario" ? " fc-scenario" : "");
+        if (c.id != null && hit.has(Number(c.id))) row.classList.add("fc-hit");
+        if (c.muted) row.classList.add("fc-muted");
+        const pctRaw = c.percent;
+        const hasPct = pctRaw != null && !Number.isNaN(Number(pctRaw));
+        const pct = hasPct ? Math.min(100, Number(pctRaw)) : 0;
+        const pctLabel = hasPct ? Number(pctRaw).toFixed(1) + "%" : "—";
+        row.innerHTML =
+          '<div class="fc-name">' +
+          c.title +
+          "</div>" +
+          '<div class="fc-bar-bg"><div class="fc-bar-fill" style="width:' +
+          pct +
+          '%"></div></div>' +
+          '<div class="fc-pct">' +
+          pctLabel +
+          "</div>";
+        host.appendChild(row);
+      });
+    }
+
+    function renderOutcome(data) {
+      if (!data.rule_result) return;
+      const rr = data.rule_result;
+      document.getElementById("outcomeBlock").classList.remove("hidden");
+      const hits = rr.hit_labels || [];
+      let catLine = "—";
+      if (hits.length) {
+        catLine = hits
+          .map((h) => h.zh + "（" + (Number(h.prob) * 100).toFixed(0) + "%）")
+          .join("、");
+      } else {
+        catLine = rr.predicted_zh || "—";
+      }
+      document.getElementById("outcomeCategory").textContent = catLine;
+      document.getElementById("outcomeConfidence").textContent = (rr.confidence * 100).toFixed(0) + "%";
+      const subEl = document.getElementById("outcomeSub");
+      const ds = rr.llm_enrich;
+      let dsLine = "";
+      if (ds && ds.used && ds.summary) {
+        dsLine = " DeepSeek 辅助：" + ds.summary + "（" + (ds.risk_level || "low") + "）";
+      } else if (ds && ds.skipped === "disabled") {
+        dsLine = "";
+      } else if (ds && ds.error) {
+        dsLine = " LLM 辅助未生效：" + String(ds.error).slice(0, 80);
+      }
+      if (hits.length) {
+        subEl.textContent =
+          "并列命中 " +
+          hits.length +
+          " 项（含模型主类与规则扩展类）；右侧百分比为主分类 top-1 置信度。" +
+          dsLine;
+      } else {
+        subEl.textContent =
+          "尚无多标签并列命中；当前为主分类「" + (rr.predicted_zh || "—") + "」。" + dsLine;
+      }
+      const adv = document.getElementById("outcomeAdvice");
+      if (rr.need_human_review) {
+        adv.className = "advice advice-warn";
+        adv.textContent = "建议人工复核";
+      } else {
+        adv.className = "advice advice-ok";
+        adv.textContent = "";
+      }
+      const pills = document.getElementById("outcomePills");
+      pills.innerHTML = "";
+      const mainPill = document.createElement("span");
+      mainPill.className = "pill " + (rr.predicted_id === 0 ? "pill-safe" : "pill-risk");
+      mainPill.textContent = rr.predicted_id === 0 ? "整体更接近正常内容" : "需要多留意";
+      pills.appendChild(mainPill);
+      (rr.daily_scenarios || []).slice(0, 4).forEach((s) => {
+        const zh = s.zh || "";
+        if (!zh) return;
+        const sp = document.createElement("span");
+        sp.className = "pill pill-scen";
+        sp.textContent = zh.length > 20 ? zh.slice(0, 20) + "…" : zh;
+        sp.title = zh;
+        pills.appendChild(sp);
+      });
+      const hitIds = new Set(hits.map((h) => Number(h.id)));
+      renderFriendlyCategories(data.friendly_categories, hitIds);
+      renderPipelineAndHealth(data);
+      const ev = document.getElementById("evidenceText");
+      const ec = rr.evidence_chain || {};
+      const top = ec.model_top || {};
+      const topText = (top.zh || "—") + " " + ((Number(top.confidence || 0) * 100).toFixed(1)) + "%";
+      const kws = (ec.keyword_hits || []).flatMap((k) => k.matched_keywords || []).slice(0, 4).join("、");
+      const sc = (ec.daily_scenarios_top || []).map((x) => x.zh).filter(Boolean).slice(0, 2).join("、");
+      ev.textContent = "证据链：主因=" + topText + (kws ? "；关键词=" + kws : "") + (sc ? "；场景=" + sc : "");
+      const ed = document.getElementById("evidenceDetail");
+      if (ed) {
+        const compact = {
+          model_top: ec.model_top || {},
+          keyword_hits: (ec.keyword_hits || []).slice(0, 6),
+          daily_scenarios_top: (ec.daily_scenarios_top || []).slice(0, 6),
+          rule_strata: rr.rule_strata || {},
+          rule_overrides_applied: rr.rule_overrides_applied || {},
+        };
+        ed.textContent = JSON.stringify(compact, null, 2);
+      }
+    }
+
+    function baseBody() {
+      const body = {
+        blend_global: 0.55,
+        peak_threshold: 0.62,
+        max_frames: 32,
+        fps_sample: 1.0,
+        merge_gap_sec: 1.6,
+        min_segment_sec: 0.8,
+        rule_overrides: runtimeTune,
+      };
+      const mode = (document.getElementById("modeSel")?.value || "").trim().toLowerCase();
+      if (mode === "lite" || mode === "strong") body.model_kind = mode;
+      const feature_pt = document.getElementById("feat").value.trim();
+      const video_rel_path = document.getElementById("video").value.trim();
+      const video_id = document.getElementById("vid").value.trim();
+      if (feature_pt) body.feature_pt = feature_pt;
+      if (video_rel_path) body.video_rel_path = video_rel_path;
+      if (video_id) body.video_id = video_id;
+      return body;
+    }
+
+    async function loadSampleIntoForm() {
+      const r = await fetch("/api/audit/sample", { headers: authHeaders(false) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "无示例");
+      document.getElementById("feat").value = data.feature_pt;
+      document.getElementById("video").value = data.video_rel_path || "";
+      if (data.video_id) document.getElementById("vid").value = data.video_id;
+      return data;
+    }
+
+    async function postAnalyzeInternal() {
+      const feature_pt = document.getElementById("feat").value.trim();
+      if (!feature_pt) {
+        showUserError("missing feature_pt", "请先做示例或上传并完成检测流程。");
+        return null;
+      }
+      if (analyzingNow) return null;
+      analyzingNow = true;
+      document.getElementById("vizBlock").classList.add("hidden");
+      document.getElementById("raw").textContent = "请求中…";
+      try {
+        const r = await fetch("/api/audit/analyze", {
+          method: "POST",
+          headers: authHeaders(true),
+          body: JSON.stringify(baseBody()),
+        });
+        const data = await r.json();
+        document.getElementById("raw").textContent = JSON.stringify(data, null, 2);
+        if (!r.ok) {
+          showUserError(data.error || "分析失败");
+          return null;
+        }
+        lastAnalyzeData = data;
+        if (data.model_kind_used) {
+          const ms = document.getElementById("modeSel");
+          if (ms) ms.value = String(data.model_kind_used).toLowerCase();
+        }
+        renderOutcome(data);
+        document.getElementById("vizBlock").classList.remove("hidden");
+        if (data.timeline) {
+          drawHeatmap(data.timeline);
+          fillSegments(data.timeline);
+        }
+        await refreshBlipStatusHint();
+        refreshAllStats();
+        return data;
+      } finally {
+        analyzingNow = false;
+      }
+    }
+
+    document.getElementById("btnDemo").addEventListener("click", async () => {
+      const b = document.getElementById("btnDemo");
+      b.disabled = true;
+      setStatus("正在准备示例…");
+      try {
+        await loadSampleIntoForm();
+        await postAnalyzeInternal();
+        await refreshRuntimeMetrics();
+        setStatus("已完成。");
+      } catch (e) {
+        setStatus("");
+        showUserError(e, "示例检测失败");
+      }
+      b.disabled = false;
+    });
+
+    document.getElementById("btnQuick").addEventListener("click", async () => {
+      const b = document.getElementById("btnQuick");
+      b.disabled = true;
+      setStatus("正在判断…");
+      document.getElementById("vizBlock").classList.add("hidden");
+      try {
+        await loadSampleIntoForm();
+        const r = await fetch("/api/audit/predict", {
+          method: "POST",
+          headers: authHeaders(true),
+          body: JSON.stringify(baseBody()),
+        });
+        const data = await r.json();
+        document.getElementById("raw").textContent = JSON.stringify(data, null, 2);
+        if (r.ok) {
+          lastAnalyzeData = data;
+          renderOutcome(data);
+          await refreshRuntimeMetrics();
+          refreshAllStats();
+          setStatus("已给出简要结论。");
+        } else {
+          showUserError(data.error || "失败");
+          setStatus("");
+        }
+      } catch (e) {
+        setStatus("");
+        showUserError(e, "快速判断失败");
+      }
+      b.disabled = false;
+    });
+
+    document.getElementById("btnExportReviewPool").addEventListener("click", async () => {
+      const btn = document.getElementById("btnExportReviewPool");
+      btn.disabled = true;
+      setStatus("正在导出复核候选…");
+      try {
+        const r = await fetch("/api/audit/review-candidates?limit=500&max_confidence=0.62&need_review_only=1", {
+          headers: authHeaders(false),
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || "导出失败");
+        const ts = new Date().toISOString().replace(/[:.]/g, "-");
+        downloadJsonFile("review_candidates_" + ts + ".json", data);
+        setStatus("复核候选已导出（" + (data.total || 0) + " 条）。");
+        document.getElementById("raw").textContent = JSON.stringify(data, null, 2);
+      } catch (e) {
+        setStatus("");
+        showUserError(e, "导出复核候选失败");
+      }
+      btn.disabled = false;
+    });
+
+    document.getElementById("btnExportReviewCsv").addEventListener("click", async () => {
+      const btn = document.getElementById("btnExportReviewCsv");
+      btn.disabled = true;
+      setStatus("正在导出复核模板CSV…");
+      try {
+        const r = await fetch("/api/audit/review-candidates?limit=500&max_confidence=0.62&need_review_only=1", {
+          headers: authHeaders(false),
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || "导出失败");
+        const items = data.items || [];
+        const rows = items.map((x) => [
+          x.video_rel_path || "",
+          x.suggested_label_id == null ? "" : x.suggested_label_id,
+          x.suggested_label_name || "",
+          "",
+          "",
+          x.notes || "",
+        ]);
+        const ts = new Date().toISOString().replace(/[:.]/g, "-");
+        downloadCsvFile(
+          "review_template_" + ts + ".csv",
+          ["video_rel_path", "suggested_label_id", "suggested_label_name", "final_label_id", "final_label_name", "notes"],
+          rows
+        );
+        setStatus("复核模板CSV已导出（" + items.length + " 条）。");
+      } catch (e) {
+        showUserError(e, "导出复核模板失败");
+      }
+      btn.disabled = false;
+    });
+
+    document.getElementById("btnWbExportTemplate").addEventListener("click", async () => {
+      const btn = document.getElementById("btnExportReviewCsv");
+      if (btn) btn.click();
+    });
+
+    document.getElementById("btnExportUserReport").addEventListener("click", async () => {
+      if (!lastAnalyzeData || !lastAnalyzeData.rule_result) {
+        showUserError("no analyze result", "请先完成一次分析，再导出简明报告。");
+        return;
+      }
+      const rr = lastAnalyzeData.rule_result || {};
+      const top = rr.predicted_zh || "—";
+      const conf = (Number(rr.confidence || 0) * 100).toFixed(1) + "%";
+      const review = rr.need_human_review ? "建议人工复核" : "风险较明确";
+      const hits = (rr.hit_labels || []).map((h) => h.zh).filter(Boolean).join("、") || "无";
+      const scen = (rr.daily_scenarios || []).slice(0, 3).map((s) => s.zh).filter(Boolean).join("、") || "无";
+      const lines = [
+        "多模态审核简明报告",
+        "====================",
+        "主分类: " + top,
+        "主置信度: " + conf,
+        "复核建议: " + review,
+        "并列命中: " + hits,
+        "重点场景: " + scen,
+        "模型模式: " + (lastAnalyzeData.model_kind_used || "—"),
+        "视频路径: " + (lastAnalyzeData.video_rel_path || "—"),
+        "时间: " + new Date().toLocaleString(),
+      ];
+      const ts = new Date().toISOString().replace(/[:.]/g, "-");
+      downloadTextFile("audit_report_" + ts + ".txt", lines.join("\n"));
+      setStatus("简明报告已导出。");
+    });
+
+    document.getElementById("btnWbValidate").addEventListener("click", async () => {
+      const inp = document.getElementById("wbCsvFile");
+      const file = inp && inp.files && inp.files[0];
+      if (!file) return showUserError("missing csv", "请先选择 CSV 文件。");
+      const fd = new FormData();
+      fd.append("file", file);
+      const box = document.getElementById("wbResult");
+      box.textContent = "校验中…";
+      try {
+        const r = await fetch("/api/audit/review-validate", {
+          method: "POST",
+          headers: authHeaders(false),
+          body: fd,
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "校验失败");
+        const s = d.summary || {};
+        const head = d.ok ? "校验通过" : "校验未通过";
+        const lines = [
+          head,
+          "总行数: " + (s.total_rows || 0),
+          "有效行: " + (s.ok_rows || 0),
+          "错误行: " + (s.bad_rows || 0),
+          "重复路径: " + (s.duplicate_paths || 0),
+          "",
+          "预览（前若干行）:",
+          JSON.stringify(d.preview || [], null, 2),
+          "",
+          d.ok
+            ? "下一步：使用 review_to_gold_labels.py 转为 gold_labels CSV。"
+            : "请先修正错误行，再次上传校验。",
+        ];
+        box.textContent = lines.join("\n");
+      } catch (e) {
+        box.textContent = "校验失败。";
+        showUserError(e, "CSV 校验失败");
+      }
+    });
+
+    async function computeFileMd5(file) {
+      if (typeof SparkMD5 === "undefined") throw new Error("无法计算校验码，请检查网络");
+      return new Promise((resolve, reject) => {
+        const slice = File.prototype.slice || File.prototype.mozSlice || File.prototype.webkitSlice;
+        const chunkSize = 2097152;
+        const chunks = Math.ceil(file.size / chunkSize);
+        let cur = 0;
+        const spark = new SparkMD5.ArrayBuffer();
+        const fr = new FileReader();
+        fr.onload = function (e) {
+          spark.append(e.target.result);
+          cur++;
+          if (cur < chunks) next();
+          else resolve(spark.end());
+        };
+        fr.onerror = () => reject(new Error("读文件失败"));
+        function next() {
+          const start = cur * chunkSize;
+          const end = Math.min(start + chunkSize, file.size);
+          fr.readAsArrayBuffer(slice.call(file, start, end));
+        }
+        next();
+      });
+    }
+
+    async function chunkedUpload(file) {
+      const durationSec = await getVideoDurationSec(file);
+      setStatus("正在计算文件校验码…");
+      const md5hex = await computeFileMd5(file);
+      setStatus("准备分片上传…");
+      const ir = await fetch("/api/audit/upload/init", {
+        method: "POST",
+        headers: authHeaders(true),
+        body: JSON.stringify({ filename: file.name, total_size: file.size, duration_sec: durationSec }),
+      });
+      const init = await ir.json();
+      document.getElementById("raw").textContent = JSON.stringify(init, null, 2);
+      if (!ir.ok) throw new Error(init.error || "初始化失败");
+      const { upload_id, chunk_size, total_chunks } = init;
+      for (let i = 0; i < total_chunks; i++) {
+        setStatus("上传第 " + (i + 1) + "/" + total_chunks + " 片…");
+        const start = i * chunk_size;
+        const end = Math.min(start + chunk_size, file.size);
+        const blob = file.slice(start, end);
+        const fd = new FormData();
+        fd.append("upload_id", upload_id);
+        fd.append("chunk_index", String(i));
+        fd.append("file", blob, "c.bin");
+        const cr = await fetch("/api/audit/upload/chunk", { method: "POST", headers: authHeaders(false), body: fd });
+        const cj = await cr.json();
+        if (!cr.ok) throw new Error(cj.error || "分片失败");
+      }
+      setStatus("合并并校验…");
+      const fr = await fetch("/api/audit/upload/complete", {
+        method: "POST",
+        headers: authHeaders(true),
+        body: JSON.stringify({ upload_id, md5_hex: md5hex }),
+      });
+      const done = await fr.json();
+      document.getElementById("raw").textContent = JSON.stringify(done, null, 2);
+      if (!fr.ok) throw new Error(done.error || "合并失败");
+      return done;
+    }
+
+    document.getElementById("btnUpload").addEventListener("click", async () => {
+      const inp = document.getElementById("fileUp");
+      const file = inp.files && inp.files[0];
+      if (!file) return showUserError("missing file", "请先选择文件");
+      const btn = document.getElementById("btnUpload");
+      btn.disabled = true;
+      setStatus("正在上传…");
+      try {
+        const durationSec = await getVideoDurationSec(file);
+        if (durationSec != null && durationSec > uploadHardMaxSec) {
+          throw new Error("视频时长超限（上限 " + uploadHardMaxSec + " 秒），请先分段后再上传。");
+        }
+        if (durationSec != null && durationSec > uploadRecommendedMaxSec) {
+          const degradeTip = longVideoSoftDegradeEnabled
+            ? " 系统将自动降采样（fps≤" + longVideoFpsSampleCap + "，max_frames≤" + longVideoMaxFramesCap + "）以加速处理。"
+            : "";
+          setStatus("提示：当前视频约 " + durationSec.toFixed(1) + " 秒，建议控制在 " + uploadRecommendedMaxSec + " 秒以内。" + degradeTip);
+        }
+        let data;
+        if (file.size >= CHUNK_THRESHOLD) data = await chunkedUpload(file);
+        else {
+          const fd = new FormData();
+          fd.append("file", file);
+          const r = await fetch("/api/audit/upload", { method: "POST", headers: authHeaders(false), body: fd });
+          data = await r.json();
+          document.getElementById("raw").textContent = JSON.stringify(data, null, 2);
+          if (!r.ok) throw new Error(data.error || "上传失败");
+        }
+        if (data.saved_rel_path) {
+          lastUploadRel = data.saved_rel_path;
+          document.getElementById("video").value = data.saved_rel_path;
+          if (data.video_id) document.getElementById("vid").value = data.video_id;
+          const bst = blipStatusText(data.blip);
+          const warn = data.warning ? " " + data.warning : "";
+          setStatus("已保存到服务器。" + warn + (bst ? " " + bst + "。" : ""));
+          if ((data.blip || {}).status === "pending") {
+            startBlipPolling((document.getElementById("modeSel")?.value || "").toLowerCase() === "strong");
+          }
+          await refreshBlipStatusHint();
+          refreshRecords();
+        }
+      } catch (e) {
+        setStatus("");
+        showUserError(e, "上传失败");
+      }
+      btn.disabled = false;
+    });
+
+    document.getElementById("btnEncodeAnalyze").addEventListener("click", async () => {
+      if (!lastUploadRel) {
+        showUserError("no upload", "请先「保存到服务器」。");
+        return;
+      }
+      if (!serverEncodeEnabled) {
+        showUserError("encode disabled", "服务器已关闭在线分析功能。");
+        return;
+      }
+      const btn = document.getElementById("btnEncodeAnalyze");
+      btn.disabled = true;
+      setStatus("正在做技术分析，请耐心等待…");
+      try {
+        const r = await fetch("/api/audit/encode", {
+          method: "POST",
+          headers: authHeaders(true),
+          body: JSON.stringify({ saved_rel_path: lastUploadRel, use_bert: true, enable_asr_ocr: false }),
+        });
+        const data = await r.json();
+        document.getElementById("raw").textContent = JSON.stringify(data, null, 2);
+        if (!r.ok) throw new Error(data.error || "分析准备失败");
+        document.getElementById("feat").value = data.feature_pt || "";
+        document.getElementById("video").value = data.video_rel_path || lastUploadRel;
+        if (data.video_id) document.getElementById("vid").value = data.video_id;
+        const bst = blipStatusText(data.blip);
+        let sdTip = "";
+        if (data.soft_degrade && data.soft_degrade.triggered) {
+          sdTip =
+            "（长视频降采样已启用：fps≤" +
+            Number(data.soft_degrade.fps_sample_cap).toFixed(2) +
+            "，max_frames≤" +
+            Number(data.soft_degrade.max_frames_cap) +
+            "）";
+        }
+        setStatus("正在生成检测报告…" + sdTip + (bst ? "（" + bst + "）" : ""));
+        if ((data.blip || {}).status === "pending") {
+          startBlipPolling((document.getElementById("modeSel")?.value || "").toLowerCase() === "strong");
+        }
+        const ok = await postAnalyzeInternal();
+        await refreshRuntimeMetrics();
+        if (ok) setStatus("检测完成。");
+        else setStatus("");
+        await refreshBlipStatusHint();
+      } catch (e) {
+        setStatus("");
+        showUserError(e, "上传并检测失败");
+      }
+      btn.disabled = false;
+    });
+
+    document.getElementById("btnAnalyze").addEventListener("click", async () => {
+      setStatus("分析中…");
+      await postAnalyzeInternal();
+      await refreshRuntimeMetrics();
+      setStatus("");
+    });
+
+    document.getElementById("btnGuideStep1").addEventListener("click", () => {
+      document.getElementById("fileUp")?.click();
+      setStatus("第1步：请选择视频文件并点击「上传并检测」。");
+    });
+    document.getElementById("btnGuideStep2").addEventListener("click", async () => {
+      if (!lastUploadRel) return showUserError("no upload", "请先完成第1步上传。");
+      document.getElementById("btnEncodeAnalyze")?.click();
+    });
+    document.getElementById("btnGuideStep3").addEventListener("click", () => {
+      if (!lastAnalyzeData) return showUserError("no analyze", "请先完成第2步检测。");
+      document.getElementById("btnExportUserReport")?.click();
+    });
+
+    document.getElementById("btnApplyPreset").addEventListener("click", () => {
+      const v = document.getElementById("presetSel")?.value || "balanced";
+      applyPreset(v);
+      setStatus("已应用参数预设：" + v);
+    });
+
+    document.getElementById("simpleUserMode").addEventListener("change", () => {
+      enforceModeByRole();
+    });
+
+    document.getElementById("modeSel").addEventListener("change", async () => {
+      await refreshBlipStatusHint();
+      const m = (document.getElementById("modeSel")?.value || "").toLowerCase();
+      if (m !== "strong") blipAutoRetryArmed = false;
+    });
+
+    document.getElementById("btnStrongAgain").addEventListener("click", async () => {
+      const sel = document.getElementById("modeSel");
+      if (sel) sel.value = "strong";
+      setStatus("正在进行 Strong 增强复分析…");
+      const ok = await postAnalyzeInternal();
+      setStatus(ok ? "Strong 增强分析完成。" : "");
+    });
+
+    document.getElementById("btnHistory").addEventListener("click", async () => {
+      const r = await fetch("/api/audit/history?limit=15", { headers: authHeaders(false) });
+      document.getElementById("raw").textContent = JSON.stringify(await r.json(), null, 2);
+    });
+
+    bindTuneControls();
+    applyPreset("balanced");
+    enforceModeByRole();
+    refreshRuntimeMetrics();
+    loadMe();
+  </script>
+</body>
+</html>

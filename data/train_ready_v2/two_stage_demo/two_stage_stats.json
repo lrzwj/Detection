@@ -1,0 +1,12 @@
+{
+  "weak": {
+    "train": 2218,
+    "val": 276,
+    "test": 281
+  },
+  "gold": {
+    "train": 0,
+    "val": 0,
+    "test": 0
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "video_root": "E:/Detection/video",
+  "out_manifest": "E:/Detection/data/manifest_v2.jsonl",
+  "total": 3135,
+  "source_count": {
+    "gold": 2775,
+    "weak": 360
+  },
+  "label_count_by_id": {
+    "0": 1378,
+    "1": 1230,
+    "2": 164,
+    "3": 206,
+    "4": 157
+  },
+  "gold_overrides_weak": 0
+}

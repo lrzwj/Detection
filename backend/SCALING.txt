@@ -1,0 +1,54 @@
+毕设演示：多人在线、请求不很密
+================================
+用 Waitress 多线程 + 连接超时即可，无需集群/Nginx。
+
+  cd backend
+  pip install waitress
+  python run_waitress.py
+
+可选环境变量：
+  WAITRESS_THREADS=16     线程数（默认 16，够答辩多人同时打开页面偶尔点检测）
+  WAITRESS_LISTEN=0.0.0.0:5000
+  WAITRESS_CHANNEL_TIMEOUT=120   秒，长推理/上传不易断连
+
+开发调试仍可用：python app.py（Flask 自带服务器，单线程）
+
+MySQL（默认存储，与开题一致）
+================================
+- 未设置 `SQLALCHEMY_DATABASE_URI` 时，使用本机 MySQL：`root` / `123456`，库名 `detection_audit`（可用 `MYSQL_USER`、`MYSQL_PASSWORD`、`MYSQL_HOST`、`MYSQL_PORT`、`MYSQL_DATABASE` 覆盖）。
+- 首次在 MySQL 中执行：`db/init_detection_audit_mysql.sql`（或手动 `CREATE DATABASE detection_audit ...`）。
+- 安装驱动：`pip install -r requirements-backend.txt`（含 `pymysql`、`cryptography` 便于 MySQL 8 认证）。
+- 启动后端后 `db.create_all()` 会创建 `users`、`video_uploads`、`upload_sessions`、`audit_logs` 等表。
+- 若仍想用 SQLite：设置 `SQLALCHEMY_DATABASE_URI=sqlite:///mtikguard_dev.db`。
+
+BLIP + AM3 Strong（与开题「先对齐后融合」一致）
+================================
+- 推理不调用外网审核 API；BLIP 向量来自**离线缓存**（训练/预处理阶段算好），文件名 `{video_id}.pt`。
+- 生成缓存（示例）：
+    python -m preprocessing.cache_blip_manifest --manifest data/processed_asr_ocr_full/manifest_deduped.jsonl --blip-dir data/blip_cache
+- 部署 Strong 权重时设置：`AUDIT_MODEL_KIND=strong`、`AUDIT_MODEL_PATH=.../am3_strong_best.pt`；
+  缓存目录：`AUDIT_BLIP_CACHE_DIR` 或默认使用已存在的 `data/blip_cache`。
+- `/api/audit/predict`、`/analyze` 的 JSON 中带 `fusion_meta`：可看到是否命中 BLIP 缓存；未命中时侧车为零向量，与训练不一致，分类可能偏差。
+- 可观测接口：`GET /api/audit/runtime-metrics`（需登录）返回 BLIP 缓存文件数、任务 pending/failed/ready 与失败率。
+- 在线阈值微调：`/predict`、`/analyze`、`/batch` 请求体可传：
+    `rule_overrides: { ambiguous_margin, daily_scenario_min_score, min_confidence_delta }`
+  仅对当前请求生效，不改 `audit_rules.yaml`。
+- 规则输出新增 `evidence_chain` 与 `rule_strata`，用于人工复核与前端解释。
+- 若暂无 BLIP 缓存，可先用 `AUDIT_MODEL_KIND=lite`，对应 AM3 三路融合、无侧车分支。
+
+上传后在线抽特征（闭环到 /analyze）
+================================
+- `POST /api/audit/upload` 保存到 `uploads/incoming/` 后，可 `POST /api/audit/encode`，JSON：`{"saved_rel_path":"uploads/incoming/xxx.mp4"}`。
+- 特征写入 `AUDIT_ENCODE_OUTPUT_DIR`（默认 `data/audit_upload_features/features/`），标签暂标为 0（正常合规）仅作占位，**真实违规由 AM3 推理**。
+- 关闭此能力：`AUDIT_ENCODE_ENABLED=0`（避免公开环境被滥用算力）。
+- 审核页「提取特征并检测」即：encode → analyze 链式调用。
+
+登录 / 角色 / 上传历史 / 分片续传（极简）
+================================
+- `POST /api/auth/login` `{username,password}` → `access_token`（JWT）。
+- `POST /api/auth/register`（默认开放，可关 `AUDIT_OPEN_REGISTER=0`）仅创建 `user` 角色。
+- `GET /api/auth/me` 需 `Authorization: Bearer <token>`。
+- 首次**空库**自动创建：`admin` / `admin123`，`user` / `user123`（密码可用环境变量 `AUDIT_SEED_*` 覆盖）。若库中已有用户则不再写入。
+- 需登录：`POST /api/audit/upload`、`/upload/init`、`/upload/chunk`、`/upload/complete`、`POST /api/audit/encode`、`GET /api/audit/my-uploads`（管理员可加 `?all=1` 看全部上传）。
+- 分片：`POST /upload/init` → 多次 `POST /upload/chunk`（表单 upload_id、chunk_index、file）→ `POST /upload/complete` 带整文件 `md5_hex`。单文件上限 `AUDIT_UPLOAD_MAX_BYTES`（默认 500MB）。
+- 审核页已接登录与 ≥3MB 自动分片（浏览器侧 SparkMD5 与服务器 MD5 对齐）。

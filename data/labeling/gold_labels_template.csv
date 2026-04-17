@@ -1,0 +1,4 @@
+rel_path,label_id,raw_label,notes
+Safe/example_0001.mp4,0,正常,人工确认
+Adult Content/example_0002.mp4,2,成人,人工确认
+real-life-violence-situations-dataset/Violence/example_0003.mp4,1,暴力,人工确认

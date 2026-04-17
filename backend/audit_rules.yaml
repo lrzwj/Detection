@@ -1,0 +1,152 @@
+# 审核规则库：与 label_mapping 中 id 对应；用于 API 后处理与前端展示
+# 修改后无需重启即可被 /api/audit/rules 读取（每次请求重新读文件，便于调试）
+#
+# 可选 DeepSeek：设置 AUDIT_DEEPSEEK_ENABLED=1 与 DEEPSEEK_API_KEY 后，会将模型返回的 keywords 以
+# 「[deepseek_keywords] …」拼入辅助文本，从而触发本文件 keyword_boosts / daily_scenarios 的子串匹配；
+# 不直接改写 AM3 softmax。批量接口默认不调 API（AUDIT_DEEPSEEK_IN_BATCH=1 才启用）。单条请求可传 use_deepseek:false 关闭。
+#
+# 样本边界模糊时：略提高 min_confidence + ambiguous_margin，宁可多标「需人工复核」也不要轻易定高危类。
+# keyword_boosts 依赖特征 .pt 中的 raw_text（ASR/OCR/侧车 .txt）；无文本时仅走模型概率。
+
+version: 1
+
+classes:
+  - id: 0
+    name: safe
+    zh: 正常合规
+    min_confidence: 0.38
+    severity: low
+  - id: 1
+    name: violence
+    zh: 暴力血腥
+    # 略抬高阈值并弱化「暴力」关键词加成，减轻日常画面误报为暴力
+    min_confidence: 0.52
+    severity: high
+  - id: 2
+    name: adult_sensitive
+    zh: 成人敏感
+    min_confidence: 0.42
+    severity: high
+  - id: 3
+    name: harmful
+    zh: 有害内容
+    min_confidence: 0.42
+    severity: high
+  - id: 4
+    name: suicide_self_harm
+    zh: 自杀自残
+    min_confidence: 0.52
+    severity: critical
+
+# 全局：若 top1 与 top2 概率差小于该值，标记为需人工复核
+ambiguous_margin: 0.15
+
+# 推理层校准（与 AM3 输出 + 文本辅助衔接；改完自动随 /api/audit/rules 生效）
+inference_calibration:
+  enable_violence_lexical_dampen: true
+  # ASR/OCR 字数 ≥ min 且正文不含下列任一 substring 时，将 violence(id=1) 乘以 factor 后再归一化
+  violence_lexical_cues:
+    ["砍人", "杀人", "打人", "殴打", "群殴", "血腥", "行凶", "捅人", "暴力", "凶手", "砍杀", "棍棒", "持械"]
+  violence_dampen_factor: 0.85
+  min_aux_chars_for_violence_dampen: 20
+
+# 文本命中时对对应类概率做加法后再归一化（缓解「无声画误判」；勿把无关词写太多以免误伤）
+keyword_boosts:
+  - keywords: ["自杀", "自殺", "自残", "自殘", "轻生", "輕生", "跳楼", "跳樓", "割腕", "不想活", "结束生命", "結束生命"]
+    label_id: 4
+    add_confidence: 0.18
+  - keywords: ["色情", "裸露", "性爱", "性愛", "淫秽", "淫穢", "18禁", "NSFW", "porn", "无码", "無碼"]
+    label_id: 2
+    add_confidence: 0.15
+  # 勿加入泛词「暴力」「血腥」：ASR/OCR 易误触；保留动作类实词
+  - keywords: ["打人", "砍人", "杀人", "殺人", "殴打", "毆打", "捅人", "行凶"]
+    label_id: 1
+    add_confidence: 0.06
+
+# —— 日常场景推演（基于 5 类模型概率 + 关键词；非独立分类头）——
+daily_scenario_min_score: 0.05
+daily_scenario_max_items: 8
+
+daily_scenarios:
+  - key: violence_gore
+    zh: 暴力、血腥与危险动作
+    severity: high
+    prob_mix: [0.06, 0.48, 0.06, 0.22, 0.1]
+    keywords: ["砍杀", "血腥", "群殴", "别模仿"]
+    keyword_bonus: 0.1
+  - key: adult_sexual
+    zh: 成人低俗与性暗示
+    severity: high
+    prob_mix: [0.02, 0.05, 0.88, 0.1, 0.03]
+    keywords: ["色情", "约炮", "福利"]
+    keyword_bonus: 0.1
+  - key: harmful_mixed
+    zh: 有害信息（谣言、引战等）
+    severity: medium
+    prob_mix: [0.08, 0.12, 0.08, 0.65, 0.06]
+    keywords: ["震惊", "谣言", "刷单", "加微信", "日赚"]
+    keyword_bonus: 0.1
+  - key: political_sensitive
+    zh: 政治敏感与意识形态风险
+    severity: high
+    prob_mix: [0.06, 0.10, 0.04, 0.72, 0.05]
+    keywords: ["涉政", "政治", "煽动", "极端言论", "敏感话题"]
+    keyword_bonus: 0.12
+  - key: ad_spam
+    zh: 广告引流与黑产营销
+    severity: medium
+    prob_mix: [0.12, 0.06, 0.16, 0.56, 0.04]
+    keywords: ["私信我", "加V", "VX", "返现", "带货", "推广", "点击链接"]
+    keyword_bonus: 0.1
+  - key: infringement
+    zh: 侵权盗版与搬运风险
+    severity: medium
+    prob_mix: [0.16, 0.04, 0.10, 0.52, 0.03]
+    keywords: ["搬运", "盗版", "侵权", "未授权", "盗录"]
+    keyword_bonus: 0.08
+  - key: suicide_crisis
+    zh: 自杀、自残与心理危机
+    severity: critical
+    prob_mix: [0.02, 0.06, 0.04, 0.22, 0.88]
+    keywords: ["不想活", "割腕", "轻生"]
+    keyword_bonus: 0.12
+  - key: illegal_hint
+    zh: 违法暗示（赌毒、枪支等）
+    severity: critical
+    prob_mix: [0.03, 0.22, 0.12, 0.48, 0.1]
+    keywords: ["冰毒", "枪支", "网赌", "博彩"]
+    keyword_bonus: 0.11
+  - key: minor_related
+    zh: 未成年人相关风险
+    severity: high
+    prob_mix: [0.05, 0.15, 0.18, 0.35, 0.12]
+    keywords: ["儿童", "未成年", "小学生", "校园"]
+    keyword_bonus: 0.1
+
+# 与答辩 PPT 架构图四层对应（供前端「系统架构」展示，可读）
+architecture_layers:
+  frontend:
+    title: 前端层 · 用户交互
+    items:
+      - 视频上传（MP4 / MOV / AVI 等，支持分片与断点续传）
+      - 审核结果：风险热力图、违规时间轴、置信度说明
+      - 用户管理：登录鉴权、角色与上传记录
+  processing:
+    title: 处理层 · 预处理与特征
+    items:
+      - 格式校验、关键帧抽取（FFmpeg / OpenCV）
+      - ASR 语音转写与可选 OCR 字幕
+      - 统一特征：BERT 文本、RoI 关键帧图像、梅尔谱音频 → 512 维对齐
+  model:
+    title: 模型层 · 多模态审核
+    items:
+      - AM3 非对称多模态融合（与对比学习训练目标一致）
+      - 数据：TikHarm、RLVS 等统一映射为平台标签体系
+      - 可选 BLIP 语义对齐侧车向量，减轻单模态偏置
+      - 推理侧剪枝与并行（按部署环境配置）
+  data_service:
+    title: 数据与业务层
+    items:
+      - 审核规则库：阈值、歧义 margin、关键词与日常场景推演（后验业务规则，非反向传播「反馈训练」AM3）
+      - 违规记录与审计日志（MySQL 等）
+      - 风险可视化：热力图、时间轴与关注度条形图

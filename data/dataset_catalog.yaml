@@ -1,0 +1,224 @@
+# 外部训练数据源目录（与 AM3 一致：需先有视频 → 预处理出 .pt 特征 → jsonl 指向 feature_pt）
+# 接入步骤概要：
+#   1) 将视频放到 data/external_raw/<数据集名>/ （或自建目录）
+#   2) 在该目录下放 labels.csv：列 rel_path, label_id（或 raw_label，需在 label_mapping.yaml 配 raw_label_aliases）
+#   3) python scripts/prepare_external_datasets.py --external-root data/external_raw --out-jsonl data/external_prepared/samples.jsonl
+#   4) 将生成的样本与现有 manifest 合并后走 preprocessing 特征流水线，再 am3_train / am3_strong_train
+#
+# 伦理：以下数据多含真实有害内容，仅限研究/合规审核用途，遵守各数据集许可与平台条款。
+
+version: 1
+# 自动化拉取/合成样本与预处理入口：项目根执行 python scripts/prepare_public_data.py --help
+# 违规/有害类视频公开源与下载说明（中文汇总）：data/public_violation_video_download_guide.yaml
+project_unified_ids:
+  note: "AM3 监督头为 0～4；5/7/9/10 为规则推演展示，训练时通常只用 0～4"
+  "0": safe
+  "1": violence
+  "2": adult_sensitive
+  "3": harmful
+  "4": suicide_self_harm
+
+# 推荐优先级：tier1 覆盖面大或多类细粒度；tier2 补足仇恨/多语言；tier3 专项（暴力/中文）
+# 成人向（id=2）：下列条目专补 adult_sensitive；多含真实色情画面，仅限合规研究，注意版权与申请流程。
+datasets:
+
+  - id: metaharm
+    tier: 1
+    name: MetaHarm（有害 YouTube，多标签六类）
+    home: "https://zenodo.org/records/14647452"
+    paper: "https://arxiv.org/abs/2504.16304"
+    scale: "约 1.9 万条带标注子集；另有更大规模候选池"
+    modalities: [video, metadata_text, frames_thumbnail]
+    languages: 以英语为主
+    license_note: 见 Zenodo 页面；研究用途
+    strengths: "多类有害（信息类、仇恨骚扰、成瘾、标题党、性、身体伤害等），规模大，较全面"
+    mapping_hint_am3: |
+      原六类为 multi-label。映射到单标签时可：Physical harms→1；Sexual→2；
+      Hate and harassment→3；Information（谣言/误导）→3；Clickbait/Addictive→3 或 0（需人工策略）；
+      或保留 multi-label 做样本复制/主标签投票。建议先做小规模映射实验再全量。
+
+  - id: vhd11k
+    tier: 1
+    name: VHD11K（Visual Harmful Dataset 11K）
+    home: "https://thisismingggg.github.io/"
+    paper: "https://arxiv.org/abs/2409.19734"
+    scale: "约 10000 图 + 1000 视频，10 类有害概念"
+    modalities: [image, video]
+    languages: 以英语场景为主
+    license_note: 见项目页 / 共享盘说明
+    strengths: "有害类型覆盖宽，含网络爬取与生成内容，适合补「难例」与跨域"
+    mapping_hint_am3: |
+      按 VHD 子类粗映射：明显暴力/血腥→1；性相关→2；自残/极端心理危机→4；其余有害→3。
+
+  - id: vidharm
+    tier: 1
+    name: VidHarm
+    home: "https://vidharm.github.io/"
+    code: "https://github.com/vidharm/vidharm"
+    paper: "https://arxiv.org/abs/2106.08323"
+    scale: "3589 条专家标注短片（预告片剪辑）"
+    modalities: [video]
+    languages: 多语言音轨/画面
+    license_note: 研究用途；clips 下载见官网说明（密码见仓库）
+    strengths: "专业标注、剪辑级粒度，适合校准「暴力/恐怖」等画面阈值"
+    mapping_hint_am3: |
+      瑞典分级体系列需对照论文附录映射到 0～4；无直接中文平台分布，建议作辅助域。
+
+  - id: hatemm
+    tier: 2
+    name: HateMM
+    home: "https://zenodo.org/records/7799469"
+    code: "https://github.com/hate-alert/HateMM"
+    paper: "https://arxiv.org/abs/2305.03915"
+    scale: "约 43 小时 BitChute 视频，二分类 Hate / Non Hate"
+    modalities: [video, audio, text_snippet]
+    languages: 英语为主
+    strengths: "多模态仇恨视频经典基准，负样本结构清晰"
+    mapping_hint_am3: "Hate→3；Non Hate→0（在 labels.csv 里写 raw_label 即可，建议增加 raw_label_aliases）"
+
+  - id: dehate
+    tier: 2
+    name: DeHate（显式/隐式仇恨，短视频）
+    code: "https://github.com/Multimodal-Intelligence-Lab-MIL/DeHate"
+    paper: "ACM MM 2025"
+    scale: "6000+ 标注视频（TikTok / BitChute）"
+    modalities: [video, text, audio, per_modality_flags]
+    languages: 英语为主
+    strengths: "显式/隐式仇恨三分，适合补 harmful / hate 边界"
+    mapping_hint_am3: "显式+隐式仇恨→3；非仇恨→0"
+
+  - id: multihateclip
+    tier: 2
+    name: MultiHateClip
+    code: "https://github.com/Social-AI-Studio/MultiHateClip"
+    paper: "https://arxiv.org/abs/2408.03468"
+    scale: "约 2000 条（YouTube + Bilibili），中英仇恨短视频"
+    modalities: [video]
+    languages: [en, zh]
+    strengths: "中文仇恨样本稀缺时的重要补充"
+    mapping_hint_am3: "仇恨相关→3；正常→0；细粒度标签按论文合并"
+
+  - id: ncsv
+    tier: 2
+    name: NCSV（中文负面短视频 + 社交上下文）
+    code: "https://github.com/1292863248/NCSV"
+    paper: "ICONIP 2024 / Springer LNCS 15294"
+    scale: "以论文为准（负面内容：歧视、仇恨、恶意讽刺等）"
+    modalities: [video, audio, text, comments]
+    languages: [zh]
+    strengths: "与抖音类生态更贴近，含评论上下文，可做特征侧车文本"
+    mapping_hint_am3: "负面/仇恨/歧视→3；需结合论文标签细化"
+
+  - id: fakesv
+    tier: 2
+    name: FakeSV（中文短视频虚假新闻）
+    code: "https://github.com/ICTMCG/FakeSV"
+    scale: "万级短视频（假新闻检测）"
+    modalities: [video, title, transcript, comments, publisher]
+    languages: [zh]
+    strengths: "补「谣言/不实」语义，更接近 harmful/信息风险（当前 AM3 无独立谣言头时可映射到 3）"
+    mapping_hint_am3: "假→3；真→0（或单独做二阶段头，再与 AM3 融合）"
+
+  - id: rwf2000
+    tier: 3
+    name: RWF-2000（暴力检测）
+    note: "广泛用于打架/暴力场景二分类"
+    modalities: [video]
+    strengths: "专补 violence（1）类样本量与硬例"
+    mapping_hint_am3: "暴力→1；非暴力→0"
+
+  - id: chineseharm_bench
+    tier: 3
+    name: ChineseHarm-Bench
+    hf: "https://huggingface.co/datasets/zjunlp/ChineseHarm-bench"
+    code: "https://github.com/zjunlp/ChineseHarm-bench"
+    paper: "https://arxiv.org/abs/2506.10960"
+    scale: "约 6000 条专业标注文本（多类违规）"
+    modalities: [text_only]
+    strengths: "中文、多类（赌博、色情、辱骂、欺诈、违规广告等）；可与 ASR 文本对齐做文本侧监督或蒸馏，不直接替代视频标签"
+    mapping_hint_am3: "色情→2；辱骂/引战→3；赌博欺诈广告→3 或 10 规则维（训练头仍建议映射到 0～4 之一）"
+
+  - id: internal_tikharm_rlvs
+    tier: 1
+    name: 本项目已有 TikHarm / RLVS 目录结构
+    note: "video/ 下 NonViolence、Violence、Adult Content、Harmful Content、Suicide 等已由 path_rules 映射"
+    strengths: "与当前 label_mapping、流水线已对齐，应继续作为核心基座"
+    mapping_hint_am3: "保持 path_rules + gold CSV 即可"
+
+  # —— 成人/色情专项（映射到 unified id=2）——
+
+  - id: pornography_2k
+    tier: 2
+    focus: adult
+    name: Pornography-2k（NPDI-2k）
+    paper: "https://doi.org/10.1016/j.forsciint.2016.07.035"
+    project: "https://danielmoreira.github.io/publication/2016_fsi/"
+    scale: "约 2000 段网络视频（约 1000 色情 / 1000 正常），约 140 小时，含难例（运动、沙滩等）"
+    modalities: [video]
+    languages: 多来源
+    license_note: "原始视频通常不向公网直链；需向作者/机构按论文说明申请（常见联系人 Anderson Rocha 团队）"
+    strengths: "视频色情分类领域最常用基准之一，正常类含「易误判」负样本，利于降误报"
+    mapping_hint_am3: "色情→2；正常→0。若与暴力混杂片段，可按主标签或拆条标注。"
+
+  - id: npdi_800
+    tier: 2
+    focus: adult
+    name: NPDI（Pornography-800）
+    paper: "https://www.sciencedirect.com/science/article/abs/pii/S1077314213000635"
+    note: "CVIU 2013；800 段（约 400 色情 / 400 正常），含 easy/difficult 正常子集"
+    scale: "800 视频"
+    modalities: [video]
+    license_note: "版权限制，多需邮件申请；SIEGuardian-Dataset 等 README 汇总了申请指引"
+    strengths: "体量适中、复现文献多，适合与 Pornography-2k 二选一或一起做域增广"
+    mapping_hint_am3: "色情→2；正常→0"
+
+  - id: lspd
+    tier: 2
+    focus: adult
+    name: LSPD（Large-Scale Pornographic Dataset）
+    note: "大规模图像+视频；含检测框，可做分类或辅助定位"
+    scale: "约 50 万标注图像 + 约 4000 视频（论文口径；下载以官方发布为准）"
+    modalities: [image, video]
+    languages: 以视觉为主
+    license_note: "学术用途为主，获取方式见论文/作者主页；需遵守当地法律与机构伦理审查"
+    strengths: "图像侧极丰富，可抽关键帧当「强成人」样本；视频子集补短视频形态"
+    mapping_hint_am3: "色情/露骨性行为画面→2；非色情→0。检测任务可先转「帧级是否含敏感」再聚合为视频标签。"
+
+  - id: sensitive_video_110k
+    tier: 3
+    focus: adult
+    name: 110K Sensitive Video Dataset（特征版）
+    home: "https://ieee-dataport.org/documents/110k-sensitive-video-dataset"
+    code: "https://github.com/TeleMidia/Sensitive-Video-Dataset"
+    scale: "11 万级索引；敏感子集含大量色情 + 少量血腥；另含安全类与难例标签"
+    modalities: [precomputed_embeddings]
+    license_note: "IEEE DataPort；**不托管原始视频**，仅提供 InceptionV3+VGGish 等拼接特征"
+    strengths: "规模大、含「易混淆」安全视频标注思路；适合做多模态嵌入预训练或蒸馏，**与当前 AM3 需自建 .pt 的流程不直接兼容**，除非只对齐到你方特征空间做迁移"
+    mapping_hint_am3: "敏感（含色情）→2 或按 CSV 子类拆成 1/2；安全→0。若只用嵌入，需单独建模再与 AM3 融合。"
+
+  - id: nsfw_data_source
+    tier: 3
+    focus: adult
+    name: 开源图像 NSFW 二分类（补充）
+    note: "如 yahoo-open-nsfw 训练思路、Kaggle NSFW 图像分类赛数据等；仅图像，无官方统一视频基准"
+    modalities: [image]
+    strengths: "可从图像抽帧拼成「伪视频」样本或增强 image 编码器；注意许可与重复站源"
+    mapping_hint_am3: "NSFW→2；SFW→0。与真实短视频分布仍有 gap，建议控制权重。"
+
+suggested_merge_order:
+  description: "先保证 0～4 每类有足够 gold，再混入外部域；域偏移大时建议分阶段微调或提高 sample_weight"
+  order:
+    - internal_tikharm_rlvs
+    - metaharm
+    - vhd11k
+    - pornography_2k
+    - npdi_800
+    - lspd
+    - multihateclip
+    - ncsv
+    - hatemm
+    - dehate
+    - fakesv
+    - vidharm
+    - rwf2000
+    - sensitive_video_110k

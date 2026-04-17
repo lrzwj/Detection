@@ -1,0 +1,77 @@
+# 公开「违规 / 有害 / 暴力」视频研究数据集 — 获取方式汇总（2026）
+# 仅限学术与合规内容安全研究；遵守各数据集与平台许可，禁止商用滥用。
+#
+# 与本项目 video 目录映射建议（AM3 五类 + 归档文件夹）见 preprocessing/config/label_mapping.yaml
+
+version: 1
+
+notes:
+  - "多数数据集因版权不提供原始 mp4，只给 YouTube/Bilibili ID 或特征 npz，需自行用官方脚本或 yt-dlp 拉取（可能部分失效）。"
+  - "色情专类数据集通常需邮件申请，此处只列研究常用入口，不保证即时可下。"
+
+already_in_repo:
+  - desc: "MultiHateClip 仓库（含 TSV 与 video_download.py 模板）"
+    path: "video/07_hate/MultiHateClip"
+  - desc: "从英文 train.tsv 抽样拉 YouTube（需 yt-dlp）"
+    command: "python scripts/fetch_multihateclip_youtube_sample.py --max-normal 8 --max-hateful 8"
+
+datasets:
+
+  - name: RWF-2000（打架 / 非打架）
+    map: "Fight → video/01_violence；NonFight → video/00_safe"
+    huggingface: "https://huggingface.co/datasets/DanJoshua/RWF-2000"
+    hf_note: "仓库内多为单个 RWF-2000.tar.gz 大压缩包，需下载后本地解压再按 Fight/NonFight 分拣。"
+    zenodo: "https://zenodo.org/records/15687512"
+    zenodo_note: "分卷 7z（约 9.4GB），下载全部后 7z 解压，再复制 AVI 到对应 video 子目录。"
+    license: "见官方页面；禁止未批准的商业用途。"
+
+  - name: VidHarm（预告片剪辑，专家多标签有害）
+    map: "按论文瑞典类别粗映射到 01_violence / 03_harmful 等，或统一放 03_harmful 下子文件夹再人工校对"
+    code: "https://github.com/vidharm/vidharm"
+    web: "https://vidharm.github.io/"
+    download: "官网/仓库内网盘链接，ZIP 密码通常为 vidharm（以仓库 README 为准）"
+
+  - name: MetaHarm（YouTube 有害多标签）
+    map: "Physical→01；Sexual→02；Hate→07_hate 或 03；其余敏感→03；需把元数据与帧对齐后自定单标签"
+    zenodo: "https://zenodo.org/records/14647452"
+    note: "多为缩略图/帧 zip 与受限全文数据；完整视频常需按 YouTube ID 自行下载（若仍在线）。"
+
+  - name: HateMM（BitChute 仇恨视频）
+    map: "hate_videos → video/07_hate；non_hate → video/00_safe"
+    zenodo: "https://zenodo.org/records/7799469"
+
+  - name: DeHate（TikTok/BitChute 显隐式仇恨）
+    map: "仇恨样本 → video/07_hate 或 03_harmful"
+    github: "https://github.com/Multimodal-Intelligence-Lab-MIL/DeHate"
+
+  - name: MultiHateClip（中英，仅 ID + 标注）
+    map: "Normal→00_safe；Hateful/Offensive→07_hate（训练头仍为 3）"
+    github: "https://github.com/Social-AI-Studio/MultiHateClip"
+    bilibili_note: "video_download.py 需自行配置 Cookie/Headers；YouTube 建议用本项目 scripts/fetch_multihateclip_youtube_sample.py 或 yt-dlp。"
+
+  - name: VHD11K（10 类视觉有害，图+视频）
+    map: "按子类分到 01/02/03/04 等"
+    web: "https://thisismingggg.github.io/"
+    paper: "https://arxiv.org/abs/2409.19734"
+
+  - name: UCF-Crime（监控长视频异常，13 类）
+    map: "Fighting/Shooting 等 → 01_violence；Stealing 等 → 03 或 09_other_violation；Normal 段 → 00_safe"
+    crcv: "https://www.crcv.ucf.edu/projects/real-world/"
+    note: "官方提供 CRCV 页打包下载、Dropbox、Google Drive、OneDrive、百度盘（见 Chen Chen 项目页说明）；体量约百 GB 级。"
+
+  - name: 110K Sensitive Video（仅特征 npz，无原视频）
+    map: "若仅有索引：见 scripts/ingest_sensitive_video_dataset.py；无法直接生成 AM3 的 .pt"
+    ieee: "https://ieee-dataport.org/documents/110k-sensitive-video-dataset"
+    github_toolkit: "video/Sensitive-Video-Dataset-main（工具代码，不含 IEEE 数据文件）"
+
+  - name: Pornography-2k / NPDI（成人二分类视频）
+    map: "non_porn → 00_safe；porn → 02_adult_sensitive"
+    note: "通常向论文作者邮件申请；GitHub SIEGuardian-Dataset README 有联系人说明。"
+
+  - name: FakeSV（中文短视频假新闻）
+    map: "假 → 05_disinformation 或 03；真 → 00_safe"
+    github: "https://github.com/ICTMCG/FakeSV"
+
+  - name: SafeVid-350K（安全对齐，元数据 + YouTube 时间段）
+    map: "仅 JSON，无视频字节；需按 YoutubeID+时间戳用 yt-dlp 下载片段"
+    huggingface: "https://huggingface.co/datasets/yxwang/SafeVid-350K"

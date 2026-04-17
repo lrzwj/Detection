@@ -1,0 +1,83 @@
+# =========================
+# Core: exclude video assets
+# =========================
+video/
+
+# =========================
+# Raw / temporary datasets
+# =========================
+data/external_raw/
+data/_tmp_ch/
+data/_bad_videos/
+data/tmp/
+data/temp/
+
+# =========================
+# Large model/data artifacts
+# =========================
+data/blip_cache/
+data/audit_upload_features/
+data/processed_asr_ocr_full/
+data/processed_asr_dedup/
+data/processed_public/
+data/processed/
+models/
+checkpoints/
+weights/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+
+# =========================
+# Python cache/build
+# =========================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+dist/
+build/
+
+# =========================
+# Virtual envs
+# =========================
+.venv/
+venv/
+env/
+
+# =========================
+# IDE / OS files
+# =========================
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# =========================
+# Logs / runtime files
+# =========================
+*.log
+logs/
+*.pid
+
+# =========================
+# Secrets / local configs
+# =========================
+.env
+.env.*
+*.secret
+*.key
+*.pem
+

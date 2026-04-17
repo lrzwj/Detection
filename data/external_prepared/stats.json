@@ -1,0 +1,23 @@
+{
+  "external_root": "E:/Detection/data/external_raw",
+  "datasets_scanned": [
+    "airtlab_violence",
+    "synthetic_safe",
+    "vidharm_repo"
+  ],
+  "total_samples": 351,
+  "samples_by_dataset": {
+    "airtlab_violence": 350,
+    "synthetic_safe": 1,
+    "vidharm_repo": 0
+  },
+  "samples_by_source": {
+    "weak": 350,
+    "gold": 1
+  },
+  "samples_by_label_id": {
+    "0": 1,
+    "9": 350
+  },
+  "out_jsonl": "E:/Detection/data/external_prepared/samples.jsonl"
+}

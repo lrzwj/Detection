@@ -1,0 +1,70 @@
+# 统一标签体系：仅 id 0～4，与 AM3 五类输出一致（不再定义 5/7/9/10 等展示用独立 id）。
+unified_classes:
+  - { id: 0, name: safe, zh: "正常合规" }
+  - { id: 1, name: violence, zh: "暴力血腥" }
+  - { id: 2, name: adult_sensitive, zh: "成人敏感" }
+  - { id: 3, name: harmful, zh: "有害内容" }
+  - { id: 4, name: suicide_self_harm, zh: "自杀自残" }
+
+# 未命中任一路径规则时记为 0（安全）；建议将待标视频放入 00_safe～04_suicide_self_harm 对应目录以免误标。
+default_unified_id: 0
+
+# 路径片段匹配（自上而下，先匹配先生效）。任一路径段命中即采用对应 id。
+# 新版入库：00_safe→0  01_violence→1  02_adult_sensitive→2  03_harmful→3  04_suicide_self_harm→4
+# 归档目录 05_disinformation / 07_hate / 09_other_violation / 10_illegal_act 仅作文件夹名，标签仍记为 3（有害）。
+path_rules:
+  - segments: ["00_safe"]
+    unified_id: 0
+  - segments: ["01_violence"]
+    unified_id: 1
+  - segments: ["02_adult_sensitive"]
+    unified_id: 2
+  - segments: ["03_harmful"]
+    unified_id: 3
+  - segments: ["04_suicide_self_harm"]
+    unified_id: 4
+  - segments: ["05_disinformation"]
+    unified_id: 3
+  - segments: ["07_hate"]
+    unified_id: 3
+  - segments: ["09_other_violation"]
+    unified_id: 3
+  - segments: ["10_illegal_act"]
+    unified_id: 3
+  # 兼容既有 TikHarm / RLVS 目录名
+  - segments: ["NonViolence"]
+    unified_id: 0
+  - segments: ["Violence"]
+    unified_id: 1
+  - segments: ["Safe"]
+    unified_id: 0
+  - segments: ["Adult Content"]
+    unified_id: 2
+  - segments: ["Harmful Content"]
+    unified_id: 3
+  - segments: ["Suicide"]
+    unified_id: 4
+
+# TikHarm / 其他数据集原始标签示例 → 统一 id（按需增删）
+raw_label_aliases:
+  攻击性画面: 1
+  暴力: 1
+  非暴力: 0
+  正常: 0
+  色情: 2
+  成人: 2
+  # HateMM 等二分类仇恨视频（CSV 列 raw_label）
+  Hate: 3
+  Non Hate: 0
+  non_hate: 0
+  # DeHate 等三分（若导出为单列主标签）
+  explicit_hate: 3
+  implicit_hate: 3
+  non_hate_video: 0
+  # 成人/色情二分类（CSV raw_label，与 NPDI / Pornography-2k 等常见枚举对齐）
+  pornographic: 2
+  non_pornographic: 0
+  porn: 2
+  non_porn: 0
+  nsfw: 2
+  sfw: 0
